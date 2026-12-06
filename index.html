@@ -51,7 +51,43 @@ html{--sw:0px}.sh{display:flex;justify-content:space-between;align-items:center;
 .gm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}.gm .mcd{margin:0}
 .sr2{padding:8px 4px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:2px solid transparent}.sr2:hover{background:#140d00}.sr2.on{background:#1a1100;border-left-color:var(--ac)}.sr2 .r1{display:flex;align-items:center;gap:8px}.tag.up{color:var(--up)}.tag.dn{color:var(--dn)}.tag.mu{color:var(--mu)}details summary{outline:none}
 .gm{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:1000px){.gm{grid-template-columns:1.4fr 1fr}}.gnw{padding:8px 4px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:2px solid transparent}.gnw:hover{background:#140d00}.gnw.on{background:#1a1100;border-left-color:var(--ac)}.chip{display:inline-block;padding:2px 8px;margin:2px 4px 2px 0;border:1px solid var(--bd);color:var(--ac);font-size:10px;font-weight:800;cursor:pointer;background:#1a1a1a}.chip.on{background:var(--ac);color:#000}.leaflet-container{font:inherit;background:#0b0b0b}.gmosm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6)}
+
+/* ===== Chart Pro + Feed ===== */
+.cp-r{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.cpb{background:#111;color:var(--tx);border:1px solid var(--bd);padding:5px 9px;font:inherit;cursor:pointer}
+.cpb.on{background:var(--ac);color:#000;border-color:var(--ac)}
+.cp-r input,.cp-r select,.ff-comp textarea,.ff-f input{background:#0b0b0b;color:var(--tx);border:1px solid var(--bd);padding:5px 7px;font:inherit}
+.cp-r input[type=number]{width:62px}
+#cpc{height:62vh;min-height:340px;border:1px solid var(--bd)}
+.cp-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:6px 0}
+.cp-st div{border:1px solid var(--bd);padding:5px 7px}.cp-st span{display:block;color:var(--mu);font-size:10px}
+#cptr{width:100%;border-collapse:collapse}#cptr td,#cptr th{padding:2px 4px;text-align:right;border-bottom:1px solid var(--bd)}
+.ff-w{max-width:480px;margin:0 auto}
+.ff-post{border:1px solid var(--bd);margin-bottom:12px;background:var(--cd)}
+.ff-ph{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.ff-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#d8d8d8,#666);color:#000;display:grid;place-items:center;font-weight:700;font-size:10px}
+.ff-post img.im{width:100%;display:block;background:#000}
+.ff-ac{display:flex;padding:2px 4px}
+.ff-ic{background:none;border:0;font-size:22px;padding:4px 8px;cursor:pointer;color:var(--tx)}
+.ff-ic.on{color:#ff4d6d}
+.ff-in{padding:0 10px 8px}
+.ff-comp{display:none;border:1px solid var(--bd);padding:10px;margin-bottom:12px}
+.ff-comp textarea{width:100%;margin:8px 0;min-height:60px}.ff-comp img{max-width:100%}
+.ff-ov{position:fixed;inset:0;z-index:9999;display:none}
+.ff-ov.show{display:block}
+#ffsheet{background:rgba(0,0,0,.6)}
+.ff-sh{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:auto;background:#0d0d0d;border:1px solid var(--bd);max-height:70vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ff-sh .l{overflow-y:auto;padding:8px 12px;flex:1;min-height:120px}
+.ff-f{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--bd)}.ff-f input{flex:1}
+#ffshare{background:rgba(0,0,0,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#ffshare.show{display:flex}
+.ff-fc{width:min(86vw,340px);background:linear-gradient(160deg,#1a1a1a,#050505);border:1px solid #3a3a3a;border-radius:18px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.8),0 0 40px rgba(255,159,26,.2);animation:fffl 3.6s ease-in-out infinite}
+@keyframes fffl{50%{transform:translateY(-8px) rotate(-.6deg)}}
+.ff-fc .br{display:flex;justify-content:space-between;font-size:11px;color:var(--ac);letter-spacing:1px;margin-bottom:8px}
+.ff-fc img{width:100%;border-radius:10px;display:block}
+.ff-fc p{margin:8px 2px 4px}.ff-fc .mt{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;margin:0 2px}
 </style></head><body><div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/klinecharts@9.8.10/dist/umd/klinecharts.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),mem={},DAY=864e5;
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):(k in mem?mem[k]:d)}catch(e){return k in mem?mem[k]:d}};
@@ -318,49 +354,6 @@ catch(x){const e=$('#sgl');if(e)e.innerHTML='<div class="cd dn">Signal tidak bis
 V.sig=()=>'<h2>Signal</h2><div id="sgs"></div><div id="sgf"></div><div id="sgl"><span class="mu">Memuat signal...</span></div>';
 HOOK.sig=()=>{sigUI();sigLoad()};
 setInterval(()=>{if(me&&view==='sig')sigLoad()},15000);
-
-/* ===== Chat & Call (chat via Supabase, call via Jitsi Meet) ===== */
-const CH={room:'grup',last:0,busy:0},CALL_KEY='62bbb3ac7ec7';
-const chLink=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:var(--ac);word-break:break-all">${u}</a>`);
-const chMsg=m=>{const mine=m.user_id===me.id,adm=me.role==='admin';return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:84%;padding:6px 10px;border:1px solid ${m.is_admin?'var(--ac)':'var(--bd)'};${mine?'background:#1a1a1a':''}"><small style="color:${m.is_admin?'var(--ac)':'var(--mu)'}">${esc(m.name)}${m.is_admin?' · ADMIN':''} · ${hm(m.created_at)}${mine||adm?` · <a href="javascript:void 0" onclick="chDel(${m.id})" style="color:var(--dn)">hapus</a>`:''}</small><div style="white-space:pre-wrap;word-break:break-word">${chLink(m.body)}</div></div></div>`};
-V.chat=()=>'<h2>Chat</h2><div id="chs"></div><div id="chl" class="cd" style="height:50vh;overflow:auto"></div><div id="chf" style="margin-top:8px"></div>';
-function chUI(){const s=$('#chs'),f=$('#chf');if(!s||!f)return;
-const adm=me.role==='admin',dm='dm:'+me.id,r=CH.room,inDm=r.startsWith('dm:');
-const tabs=adm?[['grup','Grup'],['inbox','Inbox private']]:[['grup','Grup'],[dm,'Chat Admin']];
-s.innerHTML='<div class="tabs" style="margin:0 0 8px">'+tabs.map(([k,n])=>`<button class="${(r===k||(adm&&inDm&&k==='inbox'))?'on':''}" onclick="chRoom('${k}')">${n}</button>`).join('')+'</div>'+(adm&&inDm?'<div style="margin-bottom:8px"><button class="s" onclick="chRoom(\'inbox\')">← Inbox</button> <small class="mu" id="cht"></small></div>':'')+(!adm&&inDm?'<small class="mu">Pesan ini hanya bisa dibaca kamu dan admin.</small>':'');
-f.innerHTML=r==='inbox'?'':'<div style="display:flex;gap:6px;align-items:center"><input id="chm" placeholder="Tulis pesan..." maxlength="1000" onkeydown="if(event.key===\'Enter\')chSend()" style="margin:0"><button class="s" onclick="chSend()">Kirim</button></div>'+(inDm?'<div style="margin-top:8px"><button class="s" onclick="chCallDM()">📞 Ajak call private</button></div>':'')}
-function chRoom(k){CH.room=k;CH.last=0;chUI();chLoad(true)}
-async function chLoad(full){const l=$('#chl');if(!l||view!=='chat')return;
-if(!sbOn()){l.innerHTML='<p class="mu">Chat butuh database online (Supabase) dan login akun.</p>';return}
-if(!ld('tf_sbs',null)){l.innerHTML='<p class="dn">Sesi login habis. Keluar lalu masuk lagi.</p>';return}
-if(CH.busy)return;CH.busy=1;const room=CH.room;
-try{
-if(room==='inbox'){const d=await sbq('chat_messages?select=id,room,name,body,is_admin,created_at&room=like.dm:*&order=id.desc&limit=300');if(CH.room!==room)return;
-const g={};d.forEach(m=>{const t=g[m.room]||(g[m.room]={last:m,name:null});if(!m.is_admin&&!t.name)t.name=m.name});
-const rows=Object.entries(g).map(([rm,t])=>`<div class="cd" style="cursor:pointer" onclick="chRoom('${rm}')"><b>${esc(t.name||'Member')}</b> <small class="mu">${ago(Date.parse(t.last.created_at))}</small><div class="mu">${t.last.is_admin?'Kamu: ':''}${esc(t.last.body.slice(0,80))}</div></div>`);
-l.innerHTML=rows.length?rows.join(''):'<p class="mu">Belum ada chat private.</p>';return}
-const q='chat_messages?select=*&room=eq.'+encodeURIComponent(room)+(full?'&order=id.desc&limit=80':'&order=id.asc&id=gt.'+CH.last);
-const d=await sbq(q);if(CH.room!==room)return;if(full)d.reverse();
-if(full){l.innerHTML=d.length?d.map(chMsg).join(''):'<p class="mu">Belum ada pesan.</p>'}
-else if(d.length){if(!CH.last)l.innerHTML='';l.insertAdjacentHTML('beforeend',d.map(chMsg).join(''))}
-if(d.length){CH.last=d[d.length-1].id;l.scrollTop=l.scrollHeight}
-const t=$('#cht');if(t&&room.startsWith('dm:')){const u=d.find(m=>!m.is_admin);if(u)t.textContent=u.name}
-}catch(e){if(full&&CH.room===room)l.innerHTML='<p class="dn">Chat tidak bisa dimuat. Pastikan chat-call-setup.sql sudah dijalankan di Supabase.</p>'}
-finally{CH.busy=0}}
-async function chPost(room,t){await sbq('chat_messages',{method:'POST',body:JSON.stringify({room,body:String(t).slice(0,1000)})})}
-async function chSend(){const i=$('#chm'),t=(i&&i.value||'').trim();if(!t||CH.room==='inbox')return;i.value='';
-try{await chPost(CH.room,t);chLoad(false)}catch(e){toast('Gagal kirim. Cek login dan SQL chat-call-setup.');i.value=t}}
-async function chDel(id){if(!confirm('Hapus pesan ini?'))return;try{await sbq('chat_messages?id=eq.'+id,{method:'DELETE'});CH.last=0;chLoad(true)}catch(e){toast('Gagal hapus pesan')}}
-HOOK.chat=()=>{CH.last=0;chUI();chLoad(true)};
-setInterval(()=>{if(me&&view==='chat'&&!document.hidden)chLoad(CH.room==='inbox')},5000);
-
-const CALLS=[['kelas','Kelas Live','Admin presentasi, member menyimak. Mic dan kamera member mati saat masuk.'],['diskusi','Ruang Diskusi','Semua bisa ngobrol, nyalain kamera, dan bagi layar.']];
-const callUrl=(k,mute)=>'https://meet.jit.si/TF'+CALL_KEY+k+'#userInfo.displayName='+encodeURIComponent(JSON.stringify(me.name||'Member'))+(mute?'&config.startWithAudioMuted=true&config.startWithVideoMuted=true':'');
-function callJoin(k){window.open(callUrl(k,k==='kelas'&&me.role!=='admin'),'_blank','noopener')}
-async function callAnnounce(k,n){try{await chPost('grup','📞 '+n+' dibuka! Masuk lewat menu Call atau link: '+callUrl(k,false).split('#')[0]);toast('Pengumuman terkirim ke grup')}catch(e){toast('Gagal kirim pengumuman')}}
-function chCallDM(){const m=CH.room.slice(3).replace(/-/g,'').slice(0,12),u=callUrl('konsul'+m,false);window.open(u,'_blank','noopener');chPost(CH.room,'📞 Ajak call private: '+u.split('#')[0]).then(()=>chLoad(false)).catch(()=>{})}
-V.call=()=>'<h2>Call</h2><p class="mu">Voice dan video lewat Jitsi Meet (gratis). Tap Masuk, lalu izinkan mic dan kamera.</p>'+CALLS.map(([k,n,d])=>`<div class="cd"><h3>${n}</h3><p class="mu">${d}</p><button class="s" onclick="callJoin('${k}')">Masuk ruang</button>${me.role==='admin'?` <button class="s" onclick="callAnnounce('${k}','${n}')">Umumkan ke grup</button>`:''}</div>`).join('')+'<div class="cd"><h3>Call private</h3><p class="mu">Buka menu Chat, tab Chat Admin, lalu tap "Ajak call private".</p></div><div class="cd"><small class="mu">Kalau Jitsi minta login moderator, admin login dulu (Google/GitHub) sebagai pembuka ruang.</small></div>';
-
 const WA='6289603312583',waLink=m=>'https://wa.me/'+WA+'?text='+encodeURIComponent(m);
 /* ===== COT Report (CFTC) ===== */
 const COTM=[['088691','Emas (Gold)','c'],['084691','Perak (Silver)','c'],['067651','Minyak WTI','c'],['098662','US Dollar Index','f'],['099741','Euro (EUR)','f'],['096742','Poundsterling (GBP)','f'],['097741','Yen Jepang (JPY)','f'],['092741','Franc Swiss (CHF)','f'],['232741','Dolar Australia (AUD)','f'],['090741','Dolar Kanada (CAD)','f'],['13874A','S&P 500 E-mini','f'],['133741','Bitcoin (CME)','f']];
@@ -665,7 +658,7 @@ return `<div class="cd"><h3>Backtest kasar aturan signal</h3><small class="mu">D
 ${b.n?`<div class="cd"><h3>Trade backtest terakhir</h3><table>${th(['Tanggal','Arah','Entry','Hasil','Pip'])}${b.tr.slice(-8).reverse().map(x=>`<tr><td>${x.t?azDay(x.t):'-'}</td><td>${azSide(x.side)}</td><td>${azD(x.entry)}</td><td>${x.res==='tp'?'<span class="up">TP</span>':x.res==='sl'?'<span class="dn">SL</span>':'expired'}</td><td class="${x.pips>=0?'up':'dn'}">${bsS(x.pips,0)}</td></tr>`).join('')}</table></div>`:''}
 <div class="cd"><h3>Batasan yang harus dipahami</h3><small class="mu">1) Backtest memakai <b>penutupan harian saja</b>, jadi tidak melihat pergerakan di dalam hari. SL atau TP yang tersentuh lalu harga balik sebelum penutupan tidak terdeteksi, dan sebaliknya. Hasil trading sungguhan bisa jauh berbeda. 2) Spread, slippage, dan komisi tidak dihitung. 3) Satu pip dihitung $0,10 (SL maksimal 100 pip = $10, TP minimal 300 pip = $30). 4) SL $10 itu kecil dibanding gerak harian emas, jadi winrate bisa rendah. RR 1:3 baru untung kalau winrate sungguhan di atas 25%. 5) Rekam jejak live hanya mencatat saat app dibuka dan disimpan di HP ini. 6) Belum ada bukti bahwa aturan ini punya keunggulan, jadi anggap sebagai alat bantu membaca pasar, bukan jaminan.</small></div>`}
 
-const NAV=[['dash','Dashboard'],['bias','BIAS'],['market','Market'],['xau','XAUUSD'],['az','ANALYSIS'],['inter','Intermarket'],['cot','COT'],['heat','Heatmap'],['flow','Fiat Flow'],['sig','Signal'],['chat','Chat'],['call','Call'],['cal','Kalender'],['news','Berita'],['gmap','Peta Berita'],['ai','AI'],['tools','Tools'],['sess','Sesi'],['alerts','Alerts'],['about','Tentang'],['member','Membership'],['admin','Admin']];
+const NAV=[['dash','Dashboard'],['bias','BIAS'],['market','Market'],['xau','XAUUSD'],['az','ANALYSIS'],['inter','Intermarket'],['cot','COT'],['heat','Heatmap'],['flow','Fiat Flow'],['sig','Signal'],['cal','Kalender'],['news','Berita'],['gmap','Peta Berita'],['ai','AI'],['tools','Tools'],['sess','Sesi'],['alerts','Alerts'],['chart','Chart Pro'],['feed','Feed'],['about','Tentang'],['member','Membership'],['admin','Admin']];
 const navL=()=>NAV.filter(n=>n[0]!=='admin'||me.role==='admin');
 addEventListener('keydown',e=>{if(!me||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const i='1234567890-=qwertyuiopasd'.indexOf(e.key),n=navL()[i];if(i>=0&&n)location.hash=n[0]});
 /* Saham ID: watchlist akumulasi + detail di tengah */
@@ -971,6 +964,109 @@ const kwRe=a=>{const t=(a||[]).filter(x=>x&&x.length>=3).map(x=>x.replace(/[.*+?
 V.asset=()=>AS.sym?`<h2>${esc(AS.name)} · ${esc(AS.sym)}</h2><div class="cd"><div class="tabs" style="margin:0"><a class="btn" style="text-decoration:none" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(AS.sym)}" target="_blank" rel="noopener">Buka di TradingView</a><a class="btn" style="text-decoration:none;background:#1a1a1a;color:var(--ac);border:1px solid var(--bd)" href="https://www.google.com/search?q=${encodeURIComponent(AS.name+' berita')}&tbm=nws" target="_blank" rel="noopener">Google News</a></div></div><div class="cd" style="padding:0"><div class="ph">QUOTE</div><div id="ass" style="background:#000;padding:4px"></div></div><div class="cd" style="padding:0"><div class="ph">GP · CHART (1 JAM)</div><div id="asc" style="background:#000;padding:4px"></div></div><div class="g2"><div class="cd" style="padding:0"><div class="ph">TOP · BERITA ${esc(AS.name)}</div><div id="asn" style="background:#000;padding:4px"></div></div><div class="cd"><h3>Berita RSS terkait</h3><div id="asr" class="mu">Memuat...</div></div></div><div class="cd" style="padding:0"><div class="ph">TECH · RINGKASAN TEKNIKAL</div><div id="ast" style="background:#000;padding:4px"></div></div><small class="mu">${AS.type==='crypto'?'Chart memakai pair Binance USDT. Kalau kosong, coin ini tidak ada di Binance: buka lewat tombol TradingView.':'Widget TradingView, data saham/komoditas bisa tertunda.'}</small>`:'<h2>Aset</h2><div class="cd mu">Pilih aset dari Watchlist (tombol ☰) untuk melihat chart dan berita.</div>';
 HOOK.asset=()=>{if(!AS.sym||view!=='asset')return;const s=AS.sym;tv($('#ass'),'symbol-info',{symbol:s,width:'100%'},200);tv($('#asc'),'advanced-chart',{symbol:s,interval:'60',timezone:'Asia/Jakarta',allow_symbol_change:false,studies:['RSI@tv-basicstudies']},560);tv($('#asn'),'timeline',{feedMode:'symbol',symbol:s,displayMode:'regular'},520);tv($('#ast'),'technical-analysis',{symbol:s,interval:'1h',showIntervalTabs:true},420);
 const re=kwRe(AS.kw);loadNews(['fxs','fxi','fxa','inf','inc','ine']).then(({items})=>{const e=$('#asr');if(!e||view!=='asset'||AS.sym!==s)return;const m=re?items.filter(i=>re.test((i.title||'')+' '+strip(i.d))).slice(0,10):[];e.innerHTML=m.length?newsList(m,true):'<span class="mu">Tidak ada headline yang cocok di feed FXStreet/Investing saat ini. Lihat timeline TradingView di samping atau tombol Google News.</span>'}).catch(()=>{const e=$('#asr');if(e)e.innerHTML='<span class="mu">Feed berita tidak bisa dimuat. Pakai timeline TradingView atau Google News.</span>'})};
+
+/* ===== CHART PRO + FEED (modul tambahan, dibungkus IIFE supaya tidak bentrok nama) ===== */
+(()=>{
+const g=id=>document.getElementById(id),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'baru saja':m<60?m+' mnt lalu':m<1440?Math.floor(m/60)+' jam lalu':Math.floor(m/1440)+' hari lalu'};
+
+/* ---------- CHART PRO ---------- */
+const TFS={M15:[1,'15min',15],H1:[4,'1h',60],H4:[16,'4h',240],D1:[96,'1day',1440]};
+let ch=null,full=[],idx=0,tm=null,tf='H1',mag=false,src='';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function gen(){const r=rng(7),a=[];let p=2650,t=Date.UTC(2026,5,1),d=0;for(let i=0;i<6000;i++){if(i%200==0)d=(r()-.5)*.35;const o=p,c=o+d+(r()-.5)*2.2;a.push({timestamp:t,open:+o.toFixed(2),high:+(Math.max(o,c)+r()*1.2).toFixed(2),low:+(Math.min(o,c)-r()*1.2).toFixed(2),close:+c.toFixed(2),volume:Math.round(100+r()*900)});p=c;t+=9e5}return a}
+function agg(b,n){if(n==1)return b;const o=[];for(let i=0;i<b.length;i+=n){const q=b.slice(i,i+n);o.push({timestamp:q[0].timestamp,open:q[0].open,high:Math.max(...q.map(x=>x.high)),low:Math.min(...q.map(x=>x.low)),close:q[q.length-1].close,volume:q.reduce((s,x)=>s+x.volume,0)})}return o}
+const emaA=(a,n)=>{const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o};
+const atrA=(d,n)=>{const o=[d[0].high-d[0].low];for(let i=1;i<d.length;i++){const tr=Math.max(d[i].high-d[i].low,Math.abs(d[i].high-d[i-1].close),Math.abs(d[i].low-d[i-1].close));o.push((o[i-1]*(n-1)+tr)/n)}return o};
+const rsiA=(a,n)=>{const o=[50];let u=0,l=0;for(let i=1;i<a.length;i++){const df=a[i]-a[i-1],x=Math.max(df,0),w=Math.max(-df,0);if(i<=n){u+=x/n;l+=w/n}else{u=(u*(n-1)+x)/n;l=(l*(n-1)+w)/n}o.push(l==0?100:100-100/(1+u/l))}return o};
+function cpStop(){clearInterval(tm);tm=null;const b=g('cprp');if(b){b.textContent='Play';b.classList.remove('on')}}
+async function cpLoad(){cpStop();idx=0;let a=null;const k=ld('tf_td','');
+try{if(k){const j=await jget('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+TFS[tf][1]+'&outputsize=3000&order=ASC&apikey='+encodeURIComponent(k));if(!j.values)throw 0;a=j.values.map(v=>({timestamp:Date.parse(v.datetime.replace(' ','T')+'Z'),open:+v.open,high:+v.high,low:+v.low,close:+v.close,volume:+v.volume||0}));src='Twelve Data XAU/USD '+tf}
+else{const j=await gIntra(),m=TFS[tf][2]*6e4,o=[];(j.pts||[]).forEach(p=>{const b=Math.floor(p.t/m)*m,l=o[o.length-1];if(l&&l.timestamp==b){l.high=Math.max(l.high,p.v);l.low=Math.min(l.low,p.v);l.close=p.v}else o.push({timestamp:b,open:p.v,high:p.v,low:p.v,close:p.v,volume:0})});if(o.length<20)throw 0;a=o;src='Intraday 24 jam (isi API key Twelve Data untuk histori lengkap)'}}
+catch(e){a=agg(gen(),TFS[tf][0]);src='Data demo (simulasi)'}
+if(view!=='chart'||!g('cpsrc'))return;full=a;g('cpsrc').textContent='Sumber: '+src;ch.applyNewData(full);ch.removeOverlay({groupId:'bt'})}
+function bt(d,k){const n=d.length,cl=d.map(x=>x.close),p1=+g('cpp1').value||9,f=emaA(cl,p1),s=emaA(cl,+g('cpp2').value||21),at=atrA(d,14),rs=rsiA(cl,14),slm=+g('cpsl').value||1.5,rr=+g('cprr').value||2,T=[];let i=30;
+while(i<n-1){let sg=0;
+if(k=='ema'){if(f[i-1]<=s[i-1]&&f[i]>s[i])sg=1;else if(f[i-1]>=s[i-1]&&f[i]<s[i])sg=-1}
+else if(k=='rsi'){if(rs[i-1]<30&&rs[i]>=30)sg=1;else if(rs[i-1]>70&&rs[i]<=70)sg=-1}
+else{let hh=-1e9,ll=1e9;for(let j=Math.max(0,i-p1);j<i;j++){hh=Math.max(hh,d[j].high);ll=Math.min(ll,d[j].low)}if(d[i].close>hh)sg=1;else if(d[i].close<ll)sg=-1}
+if(!sg){i++;continue}
+const e=d[i].close,rk=at[i]*slm,sl=e-sg*rk,tp=e+sg*rk*rr;let j=i+1,res=0;
+for(;j<n;j++){const b=d[j],hs=sg>0?b.low<=sl:b.high>=sl,ht=sg>0?b.high>=tp:b.low<=tp;if(hs){res=-1;break}if(ht){res=rr;break}}
+if(!res)break;T.push({i,j,sg,e,r:res});i=j+1}
+return T}
+V.chart=()=>`<div class="cd"><div class="ph">GP · CHART PRO XAUUSD</div><div style="padding:8px">
+<div class="cp-r" id="cptf"></div><div class="cp-r" id="cptl"></div><div id="cpc"></div>
+<div class="mu" id="cpsrc" style="margin:4px 0"></div>
+<div class="ph" style="margin-top:8px">REPLAY</div>
+<div class="cp-r"><button class="cpb" id="cprs">Mulai Replay</button><button class="cpb" id="cprp">Play</button><button class="cpb" id="cprn">Step +1</button><select id="cpsp"><option value="800">Pelan</option><option value="300" selected>Normal</option><option value="80">Cepat</option><option value="20">Turbo</option></select><button class="cpb" id="cprx">Keluar</button><span class="mu" id="cpri"></span></div>
+<div class="ph">BACKTEST</div>
+<div class="cp-r"><select id="cpstg"><option value="ema">EMA Cross</option><option value="rsi">RSI Reversal</option><option value="brk">Breakout Donchian</option></select><span class="mu">P1</span><input id="cpp1" type="number" value="9"><span class="mu">P2</span><input id="cpp2" type="number" value="21"><span class="mu">SL xATR</span><input id="cpsl" type="number" step="0.1" value="1.5"><span class="mu">RR</span><input id="cprr" type="number" step="0.1" value="2"><button class="cpb on" id="cprun">Jalankan</button></div>
+<div class="cp-st" id="cpst"></div><table id="cptr"></table>
+<div class="ph" style="margin-top:8px">DATA</div>
+<div class="cp-r"><input id="cpk" type="password" placeholder="API key Twelve Data (opsional)" style="min-width:220px"><button class="cpb" id="cpks">Simpan</button></div>
+<div class="mu">Hasil backtest bukan jaminan profit. Gambar garis belum tersimpan setelah pindah halaman.</div></div></div>`;
+HOOK.chart=()=>{
+if(typeof klinecharts==='undefined'){g('cpc').innerHTML='<p class="mu" style="padding:12px">Library chart gagal dimuat. Cek koneksi lalu refresh.</p>';return}
+if(ch){try{klinecharts.dispose(ch)}catch(e){}}
+ch=klinecharts.init('cpc');
+ch.setStyles({grid:{horizontal:{color:'#1a1a1a'},vertical:{color:'#1a1a1a'}},candle:{bar:{upColor:'#00d26a',downColor:'#ff433d',upBorderColor:'#00d26a',downBorderColor:'#ff433d',upWickColor:'#00d26a',downWickColor:'#ff433d'}}});
+ch.setPriceVolumePrecision(2,0);ch.createIndicator('MA',false,{id:'candle_pane'});ch.createIndicator('VOL');
+const mk=(box,t,fn,on)=>{const b=document.createElement('button');b.className='cpb'+(on?' on':'');b.textContent=t;b.onclick=()=>fn(b);g(box).appendChild(b);return b};
+Object.keys(TFS).forEach(k=>mk('cptf',k,b=>{tf=k;document.querySelectorAll('#cptf .cpb').forEach(x=>x.classList.toggle('on',x===b));cpLoad()},k===tf));
+[['Trendline','segment'],['Ray','rayLine'],['Horizontal','horizontalStraightLine'],['Vertikal','verticalStraightLine'],['Channel','parallelStraightLine'],['Fibonacci','fibonacciLine'],['Price','priceLine']].forEach(([t,k])=>mk('cptl',t,()=>ch.createOverlay({name:k,mode:mag?'weak_magnet':'normal'})));
+mk('cptl','Magnet',b=>{mag=!mag;b.classList.toggle('on',mag)});mk('cptl','Hapus Gambar',()=>ch.removeOverlay());
+const info=()=>g('cpri').textContent='Bar '+idx+' / '+full.length;
+g('cprs').onclick=()=>{cpStop();idx=Math.floor(full.length*.6);ch.applyNewData(full.slice(0,idx));info()};
+g('cprn').onclick=()=>{if(idx&&idx<full.length){ch.updateData(full[idx++]);info()}else cpStop()};
+g('cprp').onclick=()=>{if(tm){cpStop();return}if(!idx||idx>=full.length)g('cprs').click();g('cprp').textContent='Pause';g('cprp').classList.add('on');tm=setInterval(()=>{if(view!=='chart'||idx>=full.length){cpStop();return}ch.updateData(full[idx++]);info()},+g('cpsp').value)};
+g('cpsp').onchange=()=>{if(tm){cpStop();g('cprp').click()}};
+g('cprx').onclick=()=>{cpStop();idx=0;ch.applyNewData(full);g('cpri').textContent=''};
+g('cpstg').onchange=()=>{const v=g('cpstg').value;g('cpp1').value=v=='brk'?20:v=='rsi'?14:9};
+g('cprun').onclick=()=>{if(!full.length)return;const T=bt(full,g('cpstg').value),w=T.filter(t=>t.r>0),gp=w.reduce((s,t)=>s+t.r,0),gl=T.length-w.length;let eq=0,pk=0,dd=0;T.forEach(t=>{eq+=t.r;pk=Math.max(pk,eq);dd=Math.max(dd,pk-eq)});
+const bx=[['Trade',T.length],['Win rate',T.length?(w.length/T.length*100).toFixed(1)+'%':'-'],['Net R',(eq>=0?'+':'')+eq.toFixed(2)+'R',eq>=0?'up':'dn'],['Profit factor',gl?(gp/gl).toFixed(2):'-'],['Max DD',dd.toFixed(2)+'R','dn'],['RR',g('cprr').value]];
+g('cpst').innerHTML=bx.map(b=>'<div><span>'+b[0]+'</span><b class="'+(b[2]||'')+'">'+b[1]+'</b></div>').join('');
+g('cptr').innerHTML='<tr><th>#</th><th>Arah</th><th>Entry</th><th>Hasil</th></tr>'+T.slice(-8).map((t,k)=>'<tr><td>'+(T.length-Math.min(8,T.length)+k+1)+'</td><td>'+(t.sg>0?'BUY':'SELL')+'</td><td>'+t.e.toFixed(2)+'</td><td class="'+(t.r>0?'up':'dn')+'">'+(t.r>0?'+':'')+t.r+'R</td></tr>').join('');
+cpStop();idx=0;ch.applyNewData(full);ch.removeOverlay({groupId:'bt'});
+T.slice(-40).forEach(t=>{const b=full[t.i];ch.createOverlay({name:'simpleAnnotation',groupId:'bt',lock:true,extendData:(t.sg>0?'BUY ':'SELL ')+(t.r>0?'TP':'SL'),points:[{timestamp:b.timestamp,value:t.sg>0?b.low:b.high}]})})};
+g('cpk').value=ld('tf_td','');g('cpks').onclick=()=>{sv('tf_td',g('cpk').value.trim());toast('API key tersimpan');cpLoad()};
+cpLoad()};
+
+/* ---------- FEED (admin upload, member like/komen/share) ---------- */
+let FP=[],FA=null;
+const fdUid=()=>String(me.id||me.email),fdAdmin=()=>me&&me.role==='admin';
+async function fdList(){if(!sbOn())return ld('tf_feed',[]);
+const [p,l,c]=await Promise.all([sbq('posts?select=*&order=created_at.desc&limit=30'),sbq('post_likes?select=post_id,user_id'),sbq('post_comments?select=*&order=created_at.asc')]);
+return p.map(x=>({id:x.id,author:x.author_name||'Admin',cap:x.caption||'',img:x.image_url,t:Date.parse(x.created_at),likes:l.filter(y=>y.post_id==x.id).map(y=>String(y.user_id)),cm:c.filter(y=>y.post_id==x.id).map(y=>({u:y.user_name||'member',x:y.body,t:Date.parse(y.created_at)}))}))}
+const fdSave=()=>{if(!sbOn())sv('tf_feed',FP)};
+function fdComp(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1080/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>r({blob:b,url:c.toDataURL('image/jpeg',.8)}),'image/jpeg',.8)};i.src=URL.createObjectURL(f)})}
+function ffRender(){const e=g('fffeed');if(!e)return;e.innerHTML=FP.map(p=>{const lk=p.likes.includes(fdUid());return '<article class="ff-post"><div class="ff-ph"><div class="ff-av">TF</div><b>'+E(p.author)+'</b><span class="mu">'+ago(p.t)+'</span></div><img class="im" src="'+E(p.img)+'" alt=""><div class="ff-ac"><button class="ff-ic'+(lk?' on':'')+'" data-a="like" data-id="'+p.id+'">'+(lk?'♥':'♡')+'</button><button class="ff-ic" data-a="cm" data-id="'+p.id+'">💬</button><button class="ff-ic" data-a="sh" data-id="'+p.id+'">➤</button></div><div class="ff-in"><b>'+p.likes.length+' suka</b><div><b>'+E(p.author)+'</b> '+E(p.cap)+'</div><div class="mu" data-a="cm" data-id="'+p.id+'" style="cursor:pointer">Lihat '+p.cm.length+' komentar</div></div></article>'}).join('')||'<p class="mu">Belum ada postingan.</p>'}
+function ffDrawCm(){g('ffcl').innerHTML=FA.cm.map(c=>'<p style="margin:6px 0"><b>'+E(c.u)+'</b> '+E(c.x)+' <span class="mu">'+ago(c.t)+'</span></p>').join('')||'<p class="mu">Belum ada komentar. Jadi yang pertama.</p>'}
+function ffOv(){if(g('ffsheet'))return;const d=document.createElement('div');d.innerHTML='<div class="ff-ov" id="ffsheet"><div class="ff-sh"><div class="ff-ph"><b>Komentar</b><span style="flex:1"></span><button class="cpb" id="ffcx">Tutup</button></div><div class="l" id="ffcl"></div><div class="ff-f"><input id="ffci" placeholder="Tulis komentar..." maxlength="300"><button class="cpb on" id="ffcs">Kirim</button></div></div></div><div class="ff-ov" id="ffshare"><div class="ff-fc" id="fffc"></div><p class="mu" style="margin:0">Screenshot kartu ini untuk dibagikan</p><div><button class="cpb" id="ffst">Salin Teks</button> <button class="cpb" id="ffsx">Tutup</button></div></div>';
+document.body.appendChild(d);
+g('ffcx').onclick=()=>g('ffsheet').classList.remove('show');
+g('ffsheet').onclick=e=>{if(e.target.id==='ffsheet')g('ffsheet').classList.remove('show')};
+g('ffsx').onclick=()=>g('ffshare').classList.remove('show');
+g('ffst').onclick=async()=>{const t=FA.cap+' - TradeFoundry';try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Teks disalin')}}catch(e){toast('Gunakan screenshot pada kartu')}};
+g('ffcs').onclick=async()=>{const v=g('ffci').value.trim();if(!v||!FA)return;try{if(sbOn())await sbq('post_comments',{method:'POST',body:JSON.stringify({post_id:FA.id,body:v,user_name:me.name})});FA.cm.push({u:me.name,x:v,t:Date.now()});fdSave();g('ffci').value='';ffDrawCm();ffRender()}catch(e){toast('Gagal kirim komentar')}}}
+HOOK.feed=async()=>{ffOv();const w=g('ffnew');if(w)w.style.display=fdAdmin()?'block':'none';
+try{FP=await fdList();ffRender()}catch(e){g('fffeed').innerHTML='<p class="mu">Feed belum bisa dimuat. Jalankan tradefoundry-feed-supabase.sql di Supabase.</p>';return}
+g('fffeed').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const p=FP.find(x=>x.id==b.dataset.id);if(!p)return;FA=p;const a=b.dataset.a;
+if(a=='like'){const u=fdUid(),lk=p.likes.includes(u);try{if(sbOn()){if(lk)await sbq('post_likes?post_id=eq.'+p.id+'&user_id=eq.'+me.id,{method:'DELETE'});else await sbq('post_likes',{method:'POST',body:JSON.stringify({post_id:p.id})})}lk?p.likes.splice(p.likes.indexOf(u),1):p.likes.push(u);fdSave();ffRender()}catch(x){toast('Gagal memproses like')}}
+else if(a=='cm'){ffDrawCm();g('ffsheet').classList.add('show')}
+else{g('fffc').innerHTML='<div class="br"><span>TF</span><span>TRADEFOUNDRY</span></div><img src="'+E(p.img)+'" alt=""><p>'+E(p.cap)+'</p><div class="mt"><span>♥ '+p.likes.length+' · 💬 '+p.cm.length+'</span><span>@'+E(p.author)+'</span></div>';g('ffshare').classList.add('show')}};
+let pend=null;
+g('ffnew').onclick=()=>{g('ffcomp').style.display='block'};
+g('fffile').onchange=async e=>{const f=e.target.files[0];if(!f)return;pend=await fdComp(f);g('ffpv').innerHTML='<img src="'+pend.url+'" alt="">'};
+g('ffpub').onclick=async()=>{if(!fdAdmin()){toast('Hanya admin yang bisa upload');return}if(!pend){toast('Pilih foto dulu');return}const cap=g('ffcap').value.trim();g('ffpub').disabled=true;
+try{let url=pend.url;if(sbOn()){const t=await sbTok(),nm=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg',r=await fetch(sbC().url+'/storage/v1/object/feed/'+nm,{method:'POST',headers:{apikey:sbC().key,Authorization:'Bearer '+t,'Content-Type':'image/jpeg'},body:pend.blob});if(!r.ok)throw new Error(await r.text());url=sbC().url+'/storage/v1/object/public/feed/'+nm;await sbq('posts',{method:'POST',body:JSON.stringify({author_id:me.id,author_name:me.name,caption:cap,image_url:url})});FP=await fdList()}
+else{FP.unshift({id:'p'+Date.now(),author:me.name,cap,img:url,t:Date.now(),likes:[],cm:[]});fdSave()}
+pend=null;g('ffpv').innerHTML='';g('ffcap').value='';g('fffile').value='';g('ffcomp').style.display='none';ffRender();toast('Terposting')}
+catch(e){toast('Gagal upload: '+String(e.message||e).slice(0,120))}g('ffpub').disabled=false}};
+V.feed=()=>`<div class="ff-w"><div class="cd"><div class="ph">FEED · UPDATE DARI ADMIN</div><div style="padding:8px"><button class="cpb on" id="ffnew" style="display:none;width:100%">+ Upload Foto (Admin)</button>
+<div class="ff-comp" id="ffcomp"><input id="fffile" type="file" accept="image/*"><div id="ffpv"></div><textarea id="ffcap" placeholder="Tulis caption analisa..."></textarea><button class="cpb on" id="ffpub">Posting</button></div>
+<div id="fffeed" style="margin-top:10px"><p class="mu">Memuat feed...</p></div></div></div></div>`;
+})();
 
 sbBoot();
 </script></body></html>
