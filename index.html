@@ -1186,5 +1186,667 @@ function otpOpen(email,auto){
 window.otpOpen=otpOpen;
 })();
 
+/* ===== TEMA TERMINAL (gaya Bloomberg) + COMMAND BAR + KLIK UNTUK DATA ===== */
+(function(){
+const q=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=document.createElement('style');
+st.textContent=`:root{--bl:#4da3ff;--rd:#b3121f;--yl:#ffd400}
+.top{padding:4px 8px;background:#0c0c0c;border-bottom:1px solid var(--bd)}header{border-bottom:0}
+nav{border-top:0}nav a{padding:5px 8px;font-size:10.5px;color:var(--ac);border-right:1px solid #1d1d1d}nav a b{color:#fff;background:#2a2a2a;padding:0 3px}nav a b::after{content:")"}
+.ph,h2{background:var(--rd)!important;color:#fff!important;text-transform:none;letter-spacing:.04em;font-size:12px;padding:3px 8px}
+.cd{padding:6px;border-color:#222}th{color:var(--ac);font-weight:400;text-transform:none;font-size:11px;border-bottom:1px solid #444}td{padding:1px 4px;border-bottom:1px solid #151515}
+a{color:var(--bl)}.up{color:#2ee66a}.dn{color:#ff4d4d}
+#main td,#main th,#main .big,#main .cd b,#main .cd span{cursor:pointer}#main td:hover,#main th:hover{background:#1c1400;color:#fff}
+.cmd{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#000;border-top:1px solid var(--bd)}.cmd span{color:var(--yl);font-weight:800}
+.cmd input{margin:0;padding:5px 8px;border:1px solid var(--yl);background:#000;color:var(--yl);font-weight:700;text-transform:uppercase}
+.cmd button{background:var(--yl);color:#000;border:0;font:800 11px inherit;padding:6px 10px;cursor:pointer}
+#tfsug{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;background:#0a2a5e;color:#cfe3ff;font-size:11px;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));gap:14px;overflow-x:auto;white-space:nowrap}
+body:has(header) #tfsug{display:flex}body:has(header){padding-bottom:34px}#tfsug i{color:#ffb84d;font-style:normal}#tfsug a{color:#fff;text-decoration:none}#tfsug b{color:var(--yl)}
+#tfpop{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.8);display:flex;align-items:flex-end;justify-content:center}
+.tp{width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;background:#000;border:1px solid var(--ac)}
+.tph{display:flex;justify-content:space-between;gap:8px;background:var(--rd);color:#fff;padding:5px 8px;font-weight:700}.tph span{cursor:pointer;color:var(--yl);white-space:nowrap}
+.tpb{overflow:auto;padding:8px}.tpb table{width:100%}.tpb td{text-align:left;color:#fff;padding:3px 4px}.tpb td.k{color:var(--ac);width:40%}
+.tpb iframe{width:100%;height:340px;border:1px solid var(--bd);margin-top:8px;background:#000}`;
+document.head.appendChild(st);
+const CUR='USD EUR GBP JPY AUD NZD CAD CHF XAU XAG BTC ETH'.split(' ');
+function symOf(x){x=String(x||'').toUpperCase().replace(/[^A-Z0-9:]/g,'');if(!x)return null;
+ const m=TK.find(a=>a[1]===x||a[0]===x);if(m)return m[0];
+ return x.length===6&&CUR.includes(x.slice(0,3))&&CUR.includes(x.slice(3))?'FX:'+x:null}
+function tfPop(title,rows,sym){
+ const old=q('tfpop');if(old)old.remove();
+ const o=document.createElement('div');o.id='tfpop';
+ o.innerHTML='<div class="tp"><div class="tph"><b>'+esc(title)+'</b><span id="tpx">&lt;Cancel&gt; ✕</span></div><div class="tpb">'+(rows.length?'<table>'+rows.map(r=>'<tr><td class="k">'+esc(r[0])+'</td><td>'+(/^https?:\/\//.test(r[1])?'<a href="'+esc(r[1])+'" target="_blank" rel="noopener">Buka sumber »</a>':esc(r[1]))+'</td></tr>').join('')+'</table>':'')+(sym?'<iframe src="https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=60&theme=dark&style=1&hide_side_toolbar=1&locale=id&toolbarbg=000000"></iframe>':'')+'</div></div>';
+ document.body.appendChild(o);
+ o.onclick=e=>{if(e.target===o||e.target.id==='tpx')o.remove()};
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=q('tfpop');if(o)o.remove()}});
+document.addEventListener('click',ev=>{
+ const t=ev.target;
+ if(typeof me==='undefined'||!me||!t.closest('#main,main')||t.closest('a,button,input,select,textarea,label,summary,#tfpop,#otpov,.ff-ov,.nw,.ar,.gr,.bp h4,#bbf,#bbmenu'))return;
+ if(String(getSelection()).trim())return;
+ const card=t.closest('.cd'),h=card&&card.querySelector('.ph,h2,h3'),ctx=h?h.textContent.trim():'',cell=t.closest('td,th');
+ if(cell&&cell.closest('table')){
+  const tb=cell.closest('table'),hr=[...tb.rows].find(r=>r.querySelector('th')),hd=hr?[...hr.cells].map(c=>c.textContent.trim()):[],row=cell.parentElement;
+  if(cell.tagName==='TH'){const i=cell.cellIndex,rs=[...tb.rows].filter(r=>!r.querySelector('th')).map(r=>[r.cells[0]?r.cells[0].textContent.trim():'',r.cells[i]?r.cells[i].textContent.trim():'']).filter(r=>r[1]);return tfPop((ctx?ctx+' · ':'')+cell.textContent.trim(),rs,null)}
+  const cs=[...row.cells],rows=cs.map((c,i)=>[hd[i]||'Kolom '+(i+1),c.textContent.trim()]).filter(r=>r[1]);
+  const sym=symOf(cs[0]&&cs[0].textContent)||symOf(t.textContent);
+  return tfPop((cs[0]?cs[0].textContent.trim():'Detail')+(ctx?' · '+ctx:''),rows,sym);
+ }
+ const tx=(t.textContent||'').trim().slice(0,160);if(!tx)return;
+ const rows=[['Teks',tx]];if(ctx)rows.push(['Panel',ctx]);
+ if(card)rows.push(['Isi panel',card.innerText.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,24).join(' · ').slice(0,500)]);
+ tfPop(tx.slice(0,40),rows,symOf(tx));
+});
+/* command bar */
+window.tfPop=tfPop;window.symOf=symOf;const AL={XAU:'xau',BERITA:'news',KALENDER:'cal',DASHBOARD:'dash',SIGNAL:'sig',KONTEN:'konten',MEMBER:'member'};
+function cmdGo(){const i=q('cmdi'),v=i.value.trim().toLowerCase();if(!v)return;
+ const n=NAV.find(a=>a[0]===v||a[1].toLowerCase()===v)||(AL[v.toUpperCase()]&&NAV.find(a=>a[0]===AL[v.toUpperCase()]))||NAV.find(a=>a[1].toLowerCase().startsWith(v));
+ if(n&&(n[0]!=='admin'||me.role==='admin')){location.hash=n[0];i.value='';return}
+ const s=symOf(v);if(s){tfPop(v.toUpperCase(),[],s);i.value='';return}
+ toast('Kode tidak dikenal: '+v.toUpperCase())}
+const _sh=shell;
+shell=function(){_sh();const h=document.querySelector('header');if(!h||q('cmdi'))return;
+ const d=document.createElement('div');d.className='cmd';
+ d.innerHTML='<span>▶</span><input id="cmdi" list="cmdl" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Kode: XAU, SIG, NEWS, EURUSD..."><datalist id="cmdl">'+navL().map(a=>'<option value="'+a[0].toUpperCase()+'">'+esc(a[1])+'</option>').join('')+'</datalist><button type="button" id="cmdgo">GO</button>';
+ h.appendChild(d);q('cmdgo').onclick=cmdGo;q('cmdi').addEventListener('keydown',e=>{if(e.key==='Enter')cmdGo()})};
+if(!q('tfsug')){const f=document.createElement('div');f.id='tfsug';f.innerHTML='<i>Suggested Functions</i><a href="#xau"><b>XAU</b> Analisa XAUUSD</a><a href="#sig"><b>SIG</b> Signal trading</a><a href="#news"><b>NEWS</b> Berita pasar</a><a href="#konten"><b>KONTEN</b> Tulisan admin</a>';document.body.appendChild(f)}
+})();
+
+/* ===== TERMINAL BLOOMBERG: shell baru, DES dashboard, menu fungsi, ticker berita, RISK ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const x0=q('tfsug');if(x0)x0.remove();
+const st=document.createElement('style');
+st.textContent=`body{background:#000}header{background:#000;border-bottom:0}
+.bt{display:flex;align-items:center;gap:4px;padding:3px 6px;background:#0b0b0b;overflow-x:auto;white-space:nowrap}.bt small{color:var(--ac);margin:0 4px}
+.bk{background:#1a1a1a;color:#ddd;border:1px solid #333;padding:2px 8px;font:inherit;cursor:pointer}.pill{background:#222;border:1px solid #444;color:#fff;padding:2px 8px;cursor:pointer}.pill.wide{background:#2a2a2a}
+.qm{background:var(--yl);color:#000;padding:1px 8px;cursor:pointer}.sp{flex:1}
+.bq{padding:3px 8px;background:#000;font-size:13px;color:#fff;white-space:nowrap;overflow-x:auto;border-top:1px solid #1a1a1a}.bq b.up,.bq b.dn{font-size:15px}
+.bc{display:flex;gap:6px;align-items:center;padding:3px 8px;background:#000813;border-top:1px solid #1a2a44;border-bottom:1px solid #1a2a44}.bc span{color:var(--yl);font-weight:800}
+.bc input{margin:0;padding:4px 6px;border:0;background:transparent;color:var(--yl);font-weight:700;text-transform:uppercase}.bc button{background:var(--yl);color:#000;border:0;font:800 11px inherit;padding:5px 9px;cursor:pointer}
+.bs{display:flex;gap:2px;font-size:12px;font-weight:700;background:var(--rd);color:#fff}.bsa{background:var(--ac);color:#000;padding:3px 10px}.bsr{padding:3px 10px;background:#7a0d16;cursor:pointer}.bsm{margin-left:auto;padding:3px 8px;white-space:nowrap;overflow:hidden}
+.btabs{display:flex;overflow-x:auto;background:#2e2e2e}.btabs a{padding:3px 10px;color:#cfcfcf;text-decoration:none;white-space:nowrap;border-right:1px solid #111}.btabs a.on{background:#000;color:var(--ac)}
+#side{top:96px!important;height:calc(100vh - 230px)!important}
+.bbd{max-width:1400px;margin:0 auto}.bbx{color:var(--ac);padding:4px 8px;line-height:1.6;border-bottom:1px solid #222}.bbx b{color:#fff}.bbr{display:flex;gap:18px;flex-wrap:wrap;color:var(--mu)}.bbr b{color:#fff}
+.bbg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0}.bp{border:1px solid #1d1d1d;border-top:0;padding:0 0 4px;min-width:0}
+.bp h4{margin:0;padding:2px 8px;color:#fff;font:700 12px inherit;background:#161616;cursor:pointer;border-bottom:1px solid #2a2a2a}.bp h4:hover{color:var(--ac)}
+.bp table{width:100%}.bp td,.bp th{text-align:left;padding:1px 8px}.bp td:last-child,.bp th:last-child{text-align:right}.bp td.l{color:var(--ac)}
+.nw{padding:2px 8px;color:var(--ac);cursor:pointer;border-bottom:1px solid #111;line-height:1.35}.nw i{color:#8f8672;font-style:normal;margin-right:6px}.nw:hover{background:#150f00;color:#fff}
+#bbf{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#000;font-size:10.5px}
+.bbe{display:flex;gap:18px;background:#0a2a5e;color:#cfe3ff;padding:2px 8px;justify-content:flex-end}.bbe span{cursor:pointer}
+#bbn div{padding:1px 8px;color:var(--ac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:#02070f}#bbn i{color:#8f8672;font-style:normal}
+.bbs{display:flex;gap:16px;background:#181818;color:#ddd;padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));overflow-x:auto;white-space:nowrap}.bbs i{color:var(--ac);font-style:normal}.bbs a{color:#fff;text-decoration:none}.bbs b{color:var(--yl)}
+body:has(header){padding-bottom:112px!important}
+#bbmenu{position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.88);overflow:auto}.bmp{max-width:900px;margin:8px auto;background:#000;border:1px solid #444;padding:8px 12px}
+.bmx{text-align:right;color:var(--yl);cursor:pointer}.mb{color:var(--bl);font-style:italic;margin:6px 0 10px}
+.mcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 24px}.mg{color:#fff;margin:10px 0 3px;font-weight:700}
+.mi{display:flex;gap:8px;padding:2px 4px;cursor:pointer}.mi i{color:#8f8672;font-style:normal;width:28px;text-align:right}.mi b{width:70px;color:#fff}.mi span{color:var(--ac)}.mi:hover,.mi.on{background:#0b3d91}.mid{text-align:right;color:#777;margin-top:10px}
+.rk{display:grid;gap:6px;padding:8px}.rk label{color:var(--ac)}.rk input{margin:2px 0 0}`;
+document.head.appendChild(st);
+const spark=a=>{const w=300,h=110,mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1,p=a.map((v,i)=>(i/(a.length-1)*w).toFixed(1)+','+(h-6-(v-mn)/r*(h-18)).toFixed(1)).join(' ');
+ return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:110px;display:block;background:#06142b"><polygon points="0,'+h+' '+p+' '+w+','+h+'" fill="#10356b"/><polyline points="'+p+'" fill="none" stroke="#8ec1ff" stroke-width="1.4"/><text x="3" y="10" fill="#ffa028" font-size="9">'+fm(mx)+'</text><text x="3" y="'+(h-3)+'" fill="#ffa028" font-size="9">'+fm(mn)+'</text></svg>'};
+const pc=(a,b)=>a==null||b==null||!b?'-':((a-b)/b*100).toFixed(2)+'%';
+const cl=v=>v==null||v==='-'?'':String(v).startsWith('-')?'dn':'up';
+/* --- header: harga live --- */
+async function bbHead(){const e=q('bq');if(!e)return;
+ try{const [s,i]=await Promise.all([gSpot(),gIntra().catch(()=>null)]),p=s.spot_usd_oz,pts=(i&&i.pts)||[],o=pts.length?pts[0].v:null,hi=pts.length?Math.max(...pts.map(x=>x.v)):null,lo=pts.length?Math.min(...pts.map(x=>x.v)):null,ch=o!=null?p-o:null,u=ch==null||ch>=0;
+ e.innerHTML='<b>XAU</b> USD $ <b class="'+(u?'up':'dn')+'">'+(u?'↑ ':'↓ ')+fm(p)+'</b> <b class="'+(u?'up':'dn')+'">'+(ch==null?'':(u?'+':'')+fm(ch))+'</b> <span class="mu">At '+hm(s.price_as_of||s.updated_at)+' d</span> O <b>'+fm(o)+'</b> H <b>'+fm(hi)+'</b> L <b>'+fm(lo)+'</b> <span class="mu">(24j)</span>'}
+ catch(x){e.innerHTML='<b>XAU</b> USD <span class="dn">harga belum tersedia</span>'}}
+setInterval(()=>{if(typeof me!=='undefined'&&me&&q('bq'))bbHead()},30000);
+/* --- ticker berita bawah --- */
+let BT=null,BI=[];
+async function bbTick(){clearInterval(BT);const e=q('bbn');if(!e)return;
+ try{BI=(await loadNews(['fxs','inf'])).items.slice(0,18)}catch(x){BI=[]}
+ const draw=k=>{const el=q('bbn');if(!el)return clearInterval(BT);el.innerHTML=BI.length?[0,1,2].map(j=>{const i=(k+j)%BI.length,n=BI[i];return '<div data-i="'+i+'"><i>'+(991-i)+' '+esc((n.s||'NEWS').slice(0,4).toUpperCase())+' '+hm(n.t)+'</i> '+esc(n.title)+'</div>'}).join(''):'<div><i>NEWS</i> Berita belum bisa dimuat.</div>'};
+ let k=0;draw(0);BT=setInterval(()=>{k=(k+3)%Math.max(BI.length,1);draw(k)},9000);
+ e.onclick=ev=>{const d=ev.target.closest('[data-i]');if(d)newsPop(BI[+d.dataset.i])}}
+function newsPop(n){if(!n)return;tfPop(n.title,[['Sumber',n.s||'-'],['Waktu',n.t&&!isNaN(n.t)?new Date(n.t).toLocaleString('id-ID'):'-'],['Ringkasan',(strip(n.d)||'-').slice(0,600)],['Link',n.link||'']],null)}
+window.tfPop=window.tfPop||function(){};
+/* --- menu fungsi (Related Functions Menu) --- */
+function bbMenu(){let o=q('bbmenu');if(o){o.remove();return}
+ const G=[['Analisa XAUUSD',['dash','xau','az','bias','chart','sig']],['Pasar & Makro',['market','assets','glco','inter','cot','heat','flow','gmap','cal','news']],['Tools & Alert',['tools','risk','sess','alerts','ai']],['Komunitas & Akun',['feed','konten','about','member','admin']]];
+ let n=0;const cell=k=>{const a=NAV.find(x=>x[0]===k);if(!a||(k==='admin'&&me.role!=='admin'))return'';n++;return'<div class="mi'+(view===k?' on':'')+'" data-k="'+k+'"><i>'+n+')</i><b>'+k.toUpperCase()+'</b><span>'+esc(a[1])+'</span></div>'};
+ const col=gs=>'<div>'+gs.map(g=>'<div class="mg">'+g[0]+' ›</div>'+g[1].map(cell).join('')).join('')+'</div>';
+ const c1=col([G[0],G[2]]),c2=col([G[1],G[3]]);
+ o=document.createElement('div');o.id='bbmenu';
+ o.innerHTML='<div class="bmp"><div class="bmx">&lt;Cancel&gt; ✕</div><div class="mb">⌂ Main Menu of TradeFoundry Functions › Komoditas › Analyze XAUUSD Comdty › Charting &amp; Reporting</div><div class="mcs">'+c1+c2+'</div><div class="mid">MenuId: 6589</div></div>';
+ document.body.appendChild(o);
+ o.onclick=e=>{const m=e.target.closest('.mi');if(m)location.hash=m.dataset.k;if(m||e.target===o||e.target.classList.contains('bmx'))o.remove()}}
+window.bbMenu=bbMenu;
+function bbCmd(){const i=q('cmdi'),v=i.value.trim();if(!v)return;const l0=v.toLowerCase(),l=(l0==='wei'||l0==='all')?'assets':l0,n=NAV.find(a=>a[0]===l||a[1].toLowerCase()===l)||NAV.find(a=>a[1].toLowerCase().startsWith(l));
+ if(n&&(n[0]!=='admin'||me.role==='admin')){location.hash=n[0];i.value='';return}
+ if(l==='menu'||l==='fn'){i.value='';return bbMenu()}
+ const s=window.symOf&&window.symOf(v);if(s){tfPop(v.toUpperCase(),[],s);i.value='';return}
+ toast('Kode tidak dikenal: '+v.toUpperCase())}
+/* --- shell baru --- */
+shell=function(){
+ const T=[['dash','Profil'],['xau','XAUUSD'],['sig','Signal'],['cal','Kalender'],['news','Berita'],['risk','Risk']],ix=Math.max(0,T.findIndex(t=>t[0]===view))+1,cur=(NAV.find(a=>a[0]===view)||['','DES'])[1].toUpperCase().slice(0,6);
+ $('#app').innerHTML='<header><div class="bt"><button class="bk" onclick="history.back()">‹</button><button class="bk" onclick="history.forward()">›</button><span class="pill">XAUUSD Comdty ▾</span><span class="pill" onclick="bbMenu()">'+cur+' ▾</span><span class="pill wide" onclick="bbMenu()">Related Functions Menu ▾</span><i class="sp"></i><small id="clk">'+utc()+' UTC</small><button class="bk" onclick="sideT()">★</button><small>'+esc(me.name.toUpperCase())+'</small><button class="bk" onclick="logout()">⏻</button><b class="qm" onclick="bbMenu()">?</b></div><div class="bq" id="bq">XAU USD · memuat...</div><div class="bc"><span>▶</span><input id="cmdi" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="&lt;Back&gt; to Return · kode: XAU SIG NEWS RISK MENU / EURUSD"><button type="button" id="cmdgo">GO</button></div></header>'
+ +'<div class="bs"><span class="bsa">XAUUSD Comdty</span><span class="bsr" onclick="bbMenu()">98) Menu</span><span class="bsm">Page '+ix+'/'+T.length+' · Security Description: Commodity</span></div><div class="btabs">'+T.map((t,i)=>'<a href="#'+t[0]+'" class="'+(view===t[0]?'on':'')+'">'+(i+1)+') '+t[1]+'</a>').join('')+'</div>'
+ +'<div class="lay"><aside id="side"><div id="sin"></div></aside><div id="sgrip" title="Tarik untuk geser panel">⋮</div><main><div id="main"></div>'+creatorChip()+'</main></div>'
+ +'<div id="bbf"><div class="bbe"><span onclick="bbMenu()">300) Menu Fungsi</span><span onclick="sideT()">301) Watchlist</span></div><div id="bbn"></div><div class="bbs"><i>Suggested Functions</i><a href="#risk"><b>RISK</b> Hitung lot &amp; risiko</a><a href="#sig"><b>SIG</b> Signal terbaru</a><a href="#news"><b>NEWS</b> Semua berita</a><a href="#assets"><b>WEI</b> Pasar global</a></div></div>';
+ MT='';sideInit();sideDraw();bbHead();bbTick();
+ q('cmdgo').onclick=bbCmd;q('cmdi').addEventListener('keydown',e=>{if(e.key==='Enter')bbCmd()});draw()};
+/* --- layar utama DES --- */
+V.dash=()=>'<div class="bbd"><div class="bbx"><b>GOLD SPOT / US DOLLAR</b> · XAU/USD<br>Harga spot emas dalam dolar AS per troy ounce, dipantau live. Ketuk judul panel, baris, angka, atau berita buat lihat detailnya.<div class="bbr"><span>Kelas <b>Komoditas · Logam Mulia</b></span><span>Sesi <b id="dsess">'+act()+'</b></span><span id="dutc">'+utc()+' UTC</span></div></div><div class="bbg">'
++[['bpc','8) Price Chart | CHART »','chart'],['bpd','9) Close Harian | XAU »','xau'],['bpn1','10) Berita XAUUSD | NEWS »','news'],['bpse','11) Sesi Pasar | SESS »','sess'],['bppv','12) Pivot & Range Harian','tools'],['bpi','13) Intermarket | INTER »','inter'],['bpn2','14) Berita Ekonomi | NEWS »','news'],['bpn3','15) Analisis | NEWS »','news']].map(p=>'<section class="bp"><h4 onclick="location.hash=\''+p[2]+'\'">'+p[1]+'</h4><div id="'+p[0]+'"><span class="mu" style="padding:4px 8px;display:block">Memuat...</span></div></section>').join('')+'</div></div>';
+const tbl=(h,rows)=>'<table>'+(h?'<tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>':'')+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===0?' class="l"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+let NB={};
+const nlist=(k,items,n)=>{NB[k]=items.slice(0,n);return items.length?NB[k].map((x,i)=>'<div class="nw" data-k="'+k+'" data-i="'+i+'"><i>'+(x.t&&!isNaN(x.t)?hm(x.t):'--:--')+'</i>'+esc(x.title)+'</div>').join(''):'<span class="mu" style="padding:4px 8px;display:block">Berita belum bisa dimuat.</span>'};
+HOOK.dash=async()=>{
+ const E=q,M=E('bpc');if(!M)return;
+ const [sp,hi,it]=await Promise.allSettled([gSpot(),gHist(),gIntra()]),S=sp.status==='fulfilled'?sp.value:{},H=hi.status==='fulfilled'?hi.value.pts:[],I=it.status==='fulfilled'?it.value.pts:[];
+ if(!E('bpc'))return;
+ const src=I.length>1?I:H.slice(-120);E('bpc').innerHTML=src.length>1?spark(src.map(p=>p.v)):'<span class="mu" style="padding:4px 8px;display:block">Data chart belum tersedia.</span>';
+ const last=S.spot_usd_oz!=null?S.spot_usd_oz:(src.length?src[src.length-1].v:null),Hs=I.map(p=>p.v),hh=Hs.length?Math.max(...Hs):null,ll=Hs.length?Math.min(...Hs):null;
+ const day=new Date().toDateString(),pv=H.length?(new Date(H[H.length-1].t).toDateString()===day?(H[H.length-2]||{}).v:H[H.length-1].v):null;
+ const ago=d=>{const t=Date.now()-d*864e5,p=[...H].reverse().find(x=>x.t<=t);return p?p.v:null},yr=new Date().getFullYear(),y0=H.find(p=>new Date(p.t).getFullYear()===yr),w52=H.filter(p=>p.t>Date.now()-365*864e5).map(p=>p.v);
+ const ch=pv!=null&&last!=null?last-pv:null;
+ window.LV={src:src.map(p=>p.v),last,pv,hh,ll,a7:ago(7),a30:ago(30),y0:y0?y0.v:null,w52h:w52.length?Math.max(...w52):null,w52l:w52.length?Math.min(...w52):null,ag:S.silver_usd_oz,btc:S.btc_usd,pt:Date.now()};
+ E('bpc').innerHTML+=tbl(null,[['Px/Chg 1D (USD)',fm(last)+' / <span class="'+cl(ch)+'">'+(ch==null?'-':(ch>=0?'+':'')+fm(ch))+' ('+pc(last,pv)+')</span>'],['High 24 jam',fm(hh)],['Low 24 jam',fm(ll)],['Range 24 jam',hh!=null?fm(hh-ll):'-'],['Chg 1 minggu',pc(last,ago(7))],['Chg 1 bulan',pc(last,ago(30))],['YTD Change/%',y0&&last!=null?fm(last-y0.v)+' / '+pc(last,y0.v):'-'],['52 Wk High',w52.length?fm(Math.max(...w52)):'-'],['52 Wk Low',w52.length?fm(Math.min(...w52)):'-']]);
+ if(window.lvRender)window.lvRender();
+ let D=[];const k=ld('tf_td','');
+ if(k){try{const j=await gget('td1d','https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1day&outputsize=15&apikey='+encodeURIComponent(k),36e5);if(j.values)D=j.values.map(v=>({d:v.datetime.slice(5,10),h:+v.high,l:+v.low,c:+v.close}))}catch(e){}}
+ window.DSRC='Twelve Data';if(!D.length&&window.dailyHL){try{D=await window.dailyHL()}catch(e){}}const hasHL=D.length>0;if(!D.length)D=H.slice(-12).reverse().map(p=>({d:new Date(p.t).toISOString().slice(5,10),c:p.v}));
+ if(E('bpd'))E('bpd').innerHTML=D.length?tbl(['Tgl','High','Low','Close','Chg%'],D.slice(0,10).map((r,i)=>{const n=D[i+1],c=n?pc(r.c,n.c):'-';return[r.d,hasHL?fm(r.h):'-',hasHL?fm(r.l):'-',fm(r.c),'<span class="'+cl(c)+'">'+c+'</span>']}))+(hasHL?'<div class="mu" style="padding:3px 8px">Sumber High/Low: '+window.DSRC+'</div>':'<div class="mu" style="padding:3px 8px">High/Low harian belum bisa dimuat dari semua sumber. Cek koneksi lalu muat ulang.</div>'):'<span class="mu" style="padding:4px 8px;display:block">Data harian belum tersedia.</span>';
+ const pb=hasHL?D[1]||D[0]:(hh!=null?{h:hh,l:ll,c:last}:null);
+ if(E('bppv'))E('bppv').innerHTML=pb?(()=>{const P=(pb.h+pb.l+pb.c)/3,r=pb.h-pb.l,av=hasHL?D.slice(0,14).reduce((a,x)=>a+(x.h-x.l),0)/Math.min(D.length,14):null;return tbl(null,[['Pivot (P)',fm(P)],['R2',fm(P+r)],['R1',fm(2*P-pb.l)],['S1',fm(2*P-pb.h)],['S2',fm(P-r)],['Range hari acuan',fm(r)],['Rata² range harian',av!=null?fm(av):'-']])})():'<span class="mu" style="padding:4px 8px;display:block">Butuh data harian.</span>';
+ if(E('bpse'))E('bpse').innerHTML=tbl(['Sesi','Status','Jam WIB'],SS.map(([n,s,e])=>[n,isOpen(s,e,uh())?'<span class="up">OPEN</span>':'<span class="mu">tutup</span>',String((s+7)%24).padStart(2,'0')+':00–'+String((e+7)%24).padStart(2,'0')+':00']));
+ if(E('bpi'))E('bpi').innerHTML=tbl(null,[['XAU/USD',fm(last)],['XAG/USD (perak)',fm(S.silver_usd_oz)],['Rasio emas/perak',fm(S.gold_silver_ratio)],['BTC/USD',fm(S.btc_usd,0)]]);
+ if(window.lvRender)window.lvRender();
+ const G=/gold|xau|fed|dollar|usd|yield|inflat|rate|bullion|treasur/i;
+ loadNews(['fxs','inf','inc']).then(({items})=>{const g=items.filter(i=>G.test(i.title)),a=g.length>=4?g:items;if(E('bpn1'))E('bpn1').innerHTML=nlist('a',a,8)});
+ loadNews(['ine']).then(({items})=>{if(E('bpn2'))E('bpn2').innerHTML=nlist('b',items,7)});
+ loadNews(['fxa']).then(({items})=>{if(E('bpn3'))E('bpn3').innerHTML=nlist('c',items,7)});
+};
+
+/* --- live render panel DES (semua angka bergerak) --- */
+window.lvRender=function(){
+ const L=window.LV,E=q;if(!L||!E('bpc'))return;
+ const g=window.LIVEGOLD&&window.LIVEGOLD(),last=g!=null?g:L.last;if(last==null)return;
+ if(L.hh==null||last>L.hh)L.hh=last;if(L.ll==null||last<L.ll)L.ll=last;
+ if(L.w52h!=null&&last>L.w52h)L.w52h=last;if(L.w52l!=null&&last<L.w52l)L.w52l=last;
+ const ch=L.pv!=null?last-L.pv:null,ag=(window.LIVEAG&&window.LIVEAG())||L.ag,bt=(window.LIVEBTC&&window.LIVEBTC())||L.btc;
+ const rows=[fm(last)+' / <span class="'+cl(ch)+'">'+(ch==null?'-':(ch>=0?'+':'')+fm(ch))+' ('+pc(last,L.pv)+')</span>',fm(L.hh),fm(L.ll),L.hh!=null?fm(L.hh-L.ll):'-',pc(last,L.a7),pc(last,L.a30),L.y0!=null?fm(last-L.y0)+' / '+pc(last,L.y0):'-',L.w52h!=null?fm(L.w52h):'-',L.w52l!=null?fm(L.w52l):'-'];
+ const tr=E('bpc').querySelectorAll('table tr');
+ rows.forEach((v,i)=>{const td=tr[i]&&tr[i].children[1];if(td&&td.innerHTML!==v)td.innerHTML=v});
+ if(L.src&&L.src.length>1){if(Date.now()-L.pt>3e4){L.src.push(last);if(L.src.length>240)L.src.shift();L.pt=Date.now()}L.src[L.src.length-1]=last;
+  const sv=E('bpc').querySelector('svg');if(sv){const t=document.createElement('div');t.innerHTML=spark(L.src);if(t.firstChild)sv.replaceWith(t.firstChild)}}
+ const ir=E('bpi')&&E('bpi').querySelectorAll('tr');
+ if(ir&&ir.length>=4){const iv=[fm(last),fm(ag),ag?fm(last/ag):'-',fm(bt,0)];iv.forEach((v,i)=>{const td=ir[i].children[1];if(td&&td.textContent!==v)td.textContent=v})}};
+document.addEventListener('click',e=>{const n=e.target.closest('.nw');if(n&&n.dataset.k)newsPop((NB[n.dataset.k]||[])[+n.dataset.i])});
+/* --- RISK (fitur baru) --- */
+V.risk=()=>'<div class="bbd"><div class="bbg"><section class="bp"><h4>1) Risk &amp; Position Size XAUUSD</h4><div class="rk"><label>Saldo (USD)<input id="rkb" type="number" value="1000"></label><label>Risiko per trade (%)<input id="rkr" type="number" value="1" step="0.1"></label><label>Stop loss (pips)<input id="rks" type="number" value="30"></label><label>Take profit (pips)<input id="rkt" type="number" value="40"></label><label>Harga entry (opsional)<input id="rke" type="number" step="0.01"></label></div><div id="rko"></div></section><section class="bp"><h4>2) Catatan</h4><p class="mu" style="padding:6px 8px">1 pip XAUUSD dihitung 0,10 poin harga, nilainya $10 per pip untuk 1 lot (100 oz). Cek ukuran lot dan pip di broker lu, karena bisa beda.</p></section></div></div>';
+HOOK.risk=()=>{const v=id=>+q(id).value,calc=()=>{const b=v('rkb'),r=v('rkr'),sl=v('rks'),tp=v('rkt'),en=v('rke'),rs=b*r/100,lot=sl>0?rs/(sl*10):0,rows=[['Risiko (USD)',fm(rs)],['Lot disarankan',lot.toFixed(2)],['Potensi profit (USD)',fm(lot*tp*10)],['Risk : Reward','1 : '+(sl>0?(tp/sl).toFixed(2):'-')]];
+ if(en>0){rows.push(['BUY: SL / TP',fm(en-sl*.1)+' / '+fm(en+tp*.1)],['SELL: SL / TP',fm(en+sl*.1)+' / '+fm(en-tp*.1)])}
+ q('rko').innerHTML=tbl(null,rows)};['rkb','rkr','rks','rkt','rke'].forEach(i=>q(i).oninput=calc);calc()};
+if(!NAV.some(n=>n[0]==='risk')){const i=NAV.findIndex(n=>n[0]==='tools');NAV.splice(i<0?NAV.length:i+1,0,['risk','Risk'])}
+})();
+
+/* ===== PASAR GLOBAL (WEI): saham, indeks, komoditas, forex, crypto + Source Check ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const WL=[
+['Indeks',[['YF:^JKSE','IHSG','IDX:COMPOSITE'],['YF:^GSPC','S&P 500','SP:SPX'],['YF:^IXIC','Nasdaq','NASDAQ:IXIC'],['YF:^DJI','Dow Jones','DJ:DJI'],['YF:^N225','Nikkei 225','TVC:NI225']]],
+['Saham Indonesia',[['YF:BBCA.JK','BBCA','IDX:BBCA'],['YF:BBRI.JK','BBRI','IDX:BBRI'],['YF:BMRI.JK','BMRI','IDX:BMRI'],['YF:TLKM.JK','TLKM','IDX:TLKM'],['YF:ASII.JK','ASII','IDX:ASII'],['YF:GOTO.JK','GOTO','IDX:GOTO']]],
+['Saham US',[['YF:AAPL','Apple','NASDAQ:AAPL'],['YF:NVDA','Nvidia','NASDAQ:NVDA'],['YF:TSLA','Tesla','NASDAQ:TSLA'],['YF:MSFT','Microsoft','NASDAQ:MSFT']]],
+['Komoditas',[['YF:GC=F','Emas (futures)','COMEX:GC1!'],['YF:SI=F','Perak','COMEX:SI1!'],['YF:CL=F','Minyak WTI','NYMEX:CL1!'],['YF:BZ=F','Minyak Brent','NYMEX:BZ1!'],['YF:NG=F','Gas Alam','NYMEX:NG1!'],['YF:HG=F','Tembaga','COMEX:HG1!']]],
+['Forex',[['YF:EURUSD=X','EUR/USD','FX:EURUSD'],['YF:GBPUSD=X','GBP/USD','FX:GBPUSD'],['YF:USDJPY=X','USD/JPY','FX:USDJPY'],['YF:USDIDR=X','USD/IDR','FX_IDC:USDIDR']]],
+['Crypto (Binance)',[['BN:BTCUSDT','Bitcoin','BINANCE:BTCUSDT'],['BN:ETHUSDT','Ethereum','BINANCE:ETHUSDT'],['BN:SOLUSDT','Solana','BINANCE:SOLUSDT'],['BN:BNBUSDT','BNB','BINANCE:BNBUSDT'],['BN:PAXGUSDT','PAXG (emas)','BINANCE:PAXGUSDT']]]];
+const cust=()=>ld('tf_wl2',[]),groups=()=>cust().length?WL.concat([['Watchlist Saya',cust()]]):WL,allRows=()=>groups().reduce((a,g)=>a.concat(g[1]),[]);
+const AD={},d4=v=>fm(v,v<10?4:2);
+let PR=0;
+async function pj(u){const L=[u,'https://api.allorigins.win/raw?url='+encodeURIComponent(u),'https://corsproxy.io/?url='+encodeURIComponent(u)];
+ for(let n=0;n<L.length;n++){const i=(PR+n)%L.length;try{const r=await fetch(L[i]);if(!r.ok)continue;const j=await r.json();PR=i;return j}catch(e){}}
+ throw new Error('gagal')}
+async function yq(sym){const j=await pj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=5d&interval=1d'),x=j.chart&&j.chart.result&&j.chart.result[0];if(!x)throw 0;
+ const m=x.meta,cs=((x.indicators.quote[0]||{}).close||[]).filter(v=>v!=null),p=m.regularMarketPrice,pv=cs.length&&Math.abs(cs[cs.length-1]-p)<1e-9?cs[cs.length-2]:cs[cs.length-1];
+ return{p,pc:pv,c:pv?(p-pv)/pv*100:null,h:m.regularMarketDayHigh,l:m.regularMarketDayLow,cur:m.currency,ex:m.exchangeName||m.fullExchangeName,t:(m.regularMarketTime||0)*1000,src:'Yahoo Finance'}}
+async function bq(list){const r=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(list)));if(!r.ok)throw 0;const a=await r.json(),o={};
+ a.forEach(x=>{o['BN:'+x.symbol]={p:+x.lastPrice,pc:+x.prevClosePrice,c:+x.priceChangePercent,h:+x.highPrice,l:+x.lowPrice,cur:'USDT',ex:'Binance',t:x.closeTime,src:'Binance (24 jam)'}});return o}
+const gaq=()=>pj('https://api.gold-api.com/price/XAU').then(j=>+j.price);window.pj=pj;
+let DC=null,DT=0;
+window.dailyHL=async function(){
+ if(DC&&Date.now()-DT<6e5)return DC;
+ let o=[];
+ try{const j=await pj('https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD%3DX?range=1mo&interval=1d'),x=j.chart.result[0],t=x.timestamp,k=x.indicators.quote[0];
+  for(let i=0;i<t.length;i++)if(k.high[i]!=null&&k.low[i]!=null&&k.close[i]!=null)o.push({d:new Date(t[i]*1000).toISOString().slice(5,10),h:k.high[i],l:k.low[i],c:k.close[i]});
+  if(o.length>3){window.DSRC='Yahoo Finance XAUUSD=X';DC=o.reverse().slice(0,15);DT=Date.now();return DC}}catch(e){}
+ const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&limit=15');if(!r.ok)throw 0;const a=await r.json();
+ window.DSRC='Binance PAXG (token emas, mendekati spot)';
+ DC=a.map(k=>({d:new Date(k[0]).toISOString().slice(5,10),h:+k[2],l:+k[3],c:+k[4]})).reverse();DT=Date.now();return DC};
+
+function paint(){allRows().forEach((r,i)=>{const d=AD[r[0]],p=q('ap'+i),c=q('ac'+i);if(!p)return;if(!d||d.err){p.textContent=d?'n/a':'...';if(c)c.textContent='';return}p.textContent=d4(d.p);const u=!(d.c<0);c.className=u?'up':'dn';c.textContent=d.c==null||isNaN(d.c)?'-':(u?'+':'')+d.c.toFixed(2)+'%'})}
+async function loadAll(){const rows=allRows(),bn=rows.filter(r=>r[0].startsWith('BN:')).map(r=>r[0].slice(3)),yf=rows.filter(r=>r[0].startsWith('YF:'));
+ const job=bn.length?bq(bn).then(o=>{Object.assign(AD,o);paint()}).catch(()=>{bn.forEach(s=>AD['BN:'+s]=AD['BN:'+s]||{err:1});paint()}):null;
+ for(let i=0;i<yf.length;i+=6)await Promise.all(yf.slice(i,i+6).map(r=>yq(r[0].slice(3)).then(d=>{AD[r[0]]=d;paint()}).catch(()=>{AD[r[0]]=AD[r[0]]&&!AD[r[0]].err?AD[r[0]]:{err:1};paint()})));
+ if(job)await job}
+let WS=null;
+function wsConn(){try{if(WS)WS.close()}catch(e){}const s=allRows().filter(r=>r[0].startsWith('BN:')).map(r=>r[0].slice(3).toLowerCase()+'@miniTicker');if(!s.length)return;
+ try{WS=new WebSocket('wss://data-stream.binance.vision/stream?streams='+s.join('/'));WS.onmessage=e=>{if(!q('wlbox')){WS.close();return}try{const x=JSON.parse(e.data).data,k='BN:'+x.s,d=AD[k]||(AD[k]={});d.p=+x.c;const b=d.pc||+x.o;if(b)d.c=(d.p-b)/b*100;d.h=+x.h;d.l=+x.l;d.ex='Binance';d.cur='USDT';d.src='Binance (live)';d.t=Date.now();paint()}catch(er){}}}catch(e){}}
+async function srcCheck(){const e=q('sc');if(!e)return;
+ const t=await Promise.allSettled([gSpot().then(d=>d.spot_usd_oz),gaq(),bq(['PAXGUSDT']).then(o=>o['BN:PAXGUSDT'].p),yq('GC=F').then(d=>d.p)]),N=['xaus.com (spot)','Gold-API.com','Binance PAXG','Yahoo GC=F (futures)'],b=t[0].status==='fulfilled'?t[0].value:null;
+ if(!q('sc'))return;e.innerHTML='<table>'+t.map((x,i)=>{const v=x.status==='fulfilled'?x.value:null,df=v!=null&&b!=null&&i>0?v-b:null;return'<tr><td class="l">'+N[i]+'</td><td>'+(v!=null?fm(v):'gagal')+'</td><td class="'+(df!=null&&Math.abs(df)>2?'dn':'up')+'">'+(df==null?'':(df>=0?'+':'')+fm(df))+'</td></tr>'}).join('')+'</table><div class="mu" style="padding:3px 8px">Selisih lebih dari $2 dari xaus.com ditandai merah. Futures dan PAXG wajar beda sedikit dari spot.</div>'}
+V.assets=()=>{let i=0;return'<div class="bbd"><div class="bbx"><b>PASAR GLOBAL</b> · saham, indeks, komoditas, forex, crypto<br>Ketuk baris buat lihat detail dan chart. Tambah simbol sendiri: <span style="color:#fff">YF:AMZN</span> (Yahoo) atau <span style="color:#fff">BN:DOGEUSDT</span> (Binance).<div style="display:flex;gap:6px;margin-top:4px"><input id="wlin" placeholder="YF:AMZN / BN:DOGEUSDT" style="margin:0"><button class="cpb on" id="wladd" style="white-space:nowrap">Tambah</button></div></div><div class="bbg" id="wlbox"><section class="bp"><h4>0) Source Check XAUUSD</h4><div id="sc"><span class="mu" style="padding:4px 8px;display:block">Memuat...</span></div></section>'
++groups().map((g,gi)=>'<section class="bp"><h4>'+(gi+1)+') '+esc(g[0])+'</h4><table>'+g[1].map(r=>{const k=i++;return'<tr class="ar" data-k="'+k+'"><td class="l">'+esc(r[1])+'</td><td id="ap'+k+'">...</td><td id="ac'+k+'"></td></tr>'}).join('')+'</table></section>').join('')+'</div></div>'};
+HOOK.assets=()=>{if(!q('wlbox'))return;const a=q('wladd');
+ if(a)a.onclick=()=>{const v=q('wlin').value.trim().toUpperCase().replace(/\s/g,'');if(!/^(YF|BN):[A-Z0-9.=^\-]{1,20}$/.test(v))return toast('Format: YF:AMZN atau BN:DOGEUSDT');const c=cust();if(c.some(x=>x[0]===v))return toast('Sudah ada');c.push([v,v.slice(3),v.startsWith('BN:')?'BINANCE:'+v.slice(3):v.slice(3)]);sv('tf_wl2',c);draw()};
+ paint();loadAll();wsConn();srcCheck()};
+document.addEventListener('click',e=>{const r=e.target.closest('.ar');if(!r)return;const row=allRows()[+r.dataset.k];if(!row)return;const d=AD[row[0]]||{};
+ tfPop(row[1]+' · '+row[0].slice(3),[['Harga',d.p!=null?d4(d.p)+' '+(d.cur||''):'-'],['Perubahan',d.c!=null&&!isNaN(d.c)?d.c.toFixed(2)+'%':'-'],['Penutupan sebelumnya',d.pc!=null?d4(d.pc):'-'],['High / Low',d.h!=null?d4(d.h)+' / '+d4(d.l):'-'],['Bursa',d.ex||'-'],['Update',d.t?new Date(d.t).toLocaleString('id-ID'):'-'],['Sumber',d.src||'-']],row[2]||null)});
+setInterval(()=>{if(typeof me!=='undefined'&&me&&view==='assets'&&q('wlbox')){loadAll();srcCheck()}},30000);
+if(!NAV.some(n=>n[0]==='assets')){const i=NAV.findIndex(n=>n[0]==='market');NAV.splice(i<0?NAV.length:i+1,0,['assets','Pasar Global'])}
+})();
+
+/* ===== GLCO: Global Commodity Prices (gaya Bloomberg) ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const st=document.createElement('style');
+st.textContent=`.gctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:4px 8px;background:#1a1a1a;color:var(--ac)}.gctl select{width:auto;margin:0;background:var(--ac);color:#000;padding:1px 6px;border:0}.gctl input{width:auto;margin:0 4px 0 0}.gctl label{cursor:pointer}
+#gtb td,#gtb th{text-align:right;white-space:nowrap;padding:2px 6px}#gtb td.l,#gtb th.l{text-align:left}.gg{color:#fff;font-weight:700;text-align:left!important;background:#0d0d0d}.gr{cursor:pointer}.gr:hover{background:#150f00}.gr td.l i{color:#8f8672;font-style:normal;margin-right:4px}`;
+document.head.appendChild(st);
+const CATS={en:['Energi',[['Oil Futures',[['CL=F','WTI Crude','NYMEX:CL1!'],['BZ=F','Brent Crude','ICEEUR:BRN1!']]],['Refined Products',[['RB=F','RBOB Gasoline','NYMEX:RB1!'],['HO=F','Heating Oil','NYMEX:HO1!']]],['Natural Gas',[['NG=F','Henry Hub Nat Gas','NYMEX:NG1!']]]]],
+mt:['Logam',[['Precious Metals',[['GC=F','Emas','COMEX:GC1!'],['SI=F','Perak','COMEX:SI1!'],['PL=F','Platinum','NYMEX:PL1!'],['PA=F','Paladium','NYMEX:PA1!']]],['Industrial Metals',[['HG=F','Tembaga','COMEX:HG1!']]]]],
+ag:['Pertanian',[['Grains',[['ZC=F','Jagung','CBOT:ZC1!'],['ZW=F','Gandum','CBOT:ZW1!'],['ZS=F','Kedelai','CBOT:ZS1!']]],['Softs',[['KC=F','Kopi','ICEUS:KC1!'],['SB=F','Gula','ICEUS:SB1!'],['CC=F','Kakao','ICEUS:CC1!'],['CT=F','Kapas','ICEUS:CT1!']]]]]};
+const DEF={cat:'en',perf:'YTD',mode:'perf',cur:'USD',avat:true};
+let S=Object.assign({},DEF,ld('tf_glco',{})),GD={},FX={r:0,t:0,use:1};
+const pf=v=>v==null||isNaN(v)?'--':(v>=0?'+':'')+v.toFixed(2)+'%',cl=v=>v==null||isNaN(v)?'':v>=0?'up':'dn';
+const sp=a=>{const w=60,h=16,mn=Math.min(...a),mx=Math.max(...a),r=(mx-mn)||1,p=a.map((v,i)=>(i/(a.length-1)*w).toFixed(1)+','+(h-1-(v-mn)/r*(h-2)).toFixed(1)).join(' ');return'<svg width="60" height="16" viewBox="0 0 60 16"><polyline points="'+p+'" fill="none" stroke="'+(a[a.length-1]>=a[0]?'#2ee66a':'#ff4d4d')+'" stroke-width="1.2"/></svg>'};
+const tm=t=>{if(!t)return'-';const d=new Date(t);return d.toDateString()===new Date().toDateString()?hm(t):String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
+async function gy(sym){const c=GD[sym];if(c&&c.d&&Date.now()-c.t<55e3)return c.d;
+ const j=await window.pj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=1y&interval=1d'),x=j.chart&&j.chart.result&&j.chart.result[0];if(!x)throw 0;
+ const m=x.meta,Q=x.indicators.quote[0]||{},B=[];(x.timestamp||[]).forEach((t,i)=>{if(Q.close&&Q.close[i]!=null)B.push({t:t*1000,c:Q.close[i],v:(Q.volume&&Q.volume[i])||0})});
+ const p=m.regularMarketPrice,n=B.length,last=B[n-1],pv=Math.abs(last.c-p)<1e-9?(B[n-2]||last).c:last.c,yr=new Date().getFullYear(),R=[...B].reverse(),yb=R.find(b=>new Date(b.t).getFullYear()<yr),ab=d=>{const t=Date.now()-d*864e5,b=R.find(z=>z.t<=t);return b?(p-b.c)/b.c*100:null};
+ const vs=B.slice(-11,-1).map(b=>b.v).filter(v=>v>0),av=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null,sm=B.slice(-20).map(b=>b.c),sma=sm.length>=10?sm.reduce((a,b)=>a+b,0)/sm.length:null;
+ const d={p,pv,chg:p-pv,pct:(p-pv)/pv*100,sp:B.slice(-10).map(b=>b.c).concat([p]),dv:av&&m.regularMarketVolume?(m.regularMarketVolume/av-1)*100:null,ytd:yb?(p-yb.c)/yb.c*100:null,m1:ab(30),m3:ab(90),y1:B.length?(p-B[0].c)/B[0].c*100:null,ma:sma?(p-sma)/sma*100:null,t:(m.regularMarketTime||0)*1000,h:m.regularMarketDayHigh,l:m.regularMarketDayLow,wh:m.fiftyTwoWeekHigh,wl:m.fiftyTwoWeekLow,vol:m.regularMarketVolume,ex:m.exchangeName};
+ GD[sym]={d,t:Date.now()};return d}
+async function fxr(){if(S.cur!=='IDR')return 1;if(FX.r&&Date.now()-FX.t<3e5)return FX.r;try{const j=await window.pj('https://query1.finance.yahoo.com/v8/finance/chart/USDIDR%3DX?range=5d&interval=1d');FX.r=j.chart.result[0].meta.regularMarketPrice;FX.t=Date.now();return FX.r}catch(e){return null}}
+function render(){const t=q('gtb');if(!t)return;const mul=FX.use||1,pk={YTD:'ytd','1B':'m1','3B':'m3','1Th':'y1'}[S.perf]||'ytd',f=v=>fm(v*mul,v*mul<10?4:2);let n=0;
+ let h='<tr><th class="l">Komoditas</th><th>10H</th><th>Harga ('+S.cur+')</th><th>Norm Chg</th><th>%Chg</th>'+(S.avat?'<th>Δ AVAT</th>':'')+'<th>Waktu</th><th>'+(S.mode==='ma'?'%vs MA20':'%'+S.perf)+'</th></tr>';
+ CATS[S.cat][1].forEach(g=>{h+='<tr><td colspan="8" class="gg">'+g[0]+'</td></tr>';g[1].forEach(r=>{n++;const c=GD[r[0]],d=c&&c.d,nm='<td class="l"><i>'+n+')</i>'+esc(r[1])+'</td>';
+  if(!d){h+='<tr class="gr" data-s="'+r[0]+'">'+nm+'<td colspan="'+(S.avat?7:6)+'" class="mu" style="text-align:left">'+(c&&c.err?'n/a (gagal dimuat)':'memuat...')+'</td></tr>';return}
+  const pv=S.mode==='ma'?d.ma:d[pk];
+  h+='<tr class="gr" data-s="'+r[0]+'">'+nm+'<td>'+sp(d.sp)+'</td><td>'+f(d.p)+'</td><td class="'+cl(d.chg)+'">'+(d.chg>=0?'+':'')+f(d.chg)+'</td><td class="'+cl(d.pct)+'">'+pf(d.pct)+'</td>'+(S.avat?'<td class="'+cl(d.dv)+'">'+pf(d.dv)+'</td>':'')+'<td class="mu">'+tm(d.t)+'</td><td class="'+cl(pv)+'">'+pf(pv)+'</td></tr>'})});
+ t.innerHTML=h}
+async function load(){const rows=[];CATS[S.cat][1].forEach(g=>g[1].forEach(r=>rows.push(r[0])));
+ const r=await fxr();if(r==null){S.cur='USD';toast('Kurs IDR gagal dimuat, tampil USD');const s=q('gcur');if(s)s.value='USD'}FX.use=S.cur==='IDR'?r:1;render();
+ for(let i=0;i<rows.length;i+=6){await Promise.all(rows.slice(i,i+6).map(s=>gy(s).catch(()=>{GD[s]={err:1,t:Date.now()-5e4}})));render()}}
+function pop(s){let nm=s,tv=null;CATS[S.cat][1].forEach(g=>g[1].forEach(r=>{if(r[0]===s){nm=r[1];tv=r[2]}}));const c=GD[s],d=c&&c.d;if(!d)return tfPop(nm,[['Status','Data belum tersedia']],tv);
+ const m=FX.use||1,f=v=>v==null?'-':fm(v*m,v*m<10?4:2);
+ tfPop(nm+' · '+s,[['Harga',f(d.p)+' '+S.cur],['Chg / %Chg',f(d.chg)+' / '+pf(d.pct)],['Penutupan sebelumnya',f(d.pv)],['High / Low hari ini',f(d.h)+' / '+f(d.l)],['52 minggu High / Low',f(d.wh)+' / '+f(d.wl)],['%YTD',pf(d.ytd)],['%1 bulan / 3 bulan / 1 tahun',pf(d.m1)+' / '+pf(d.m3)+' / '+pf(d.y1)],['Posisi vs MA 20 hari',pf(d.ma)],['Volume',d.vol?Number(d.vol).toLocaleString('en-US'):'-'],['Bursa',d.ex||'-'],['Update',d.t?new Date(d.t).toLocaleString('id-ID'):'-'],['Sumber','Yahoo Finance (front-month futures)']],tv)}
+V.glco=()=>{const sel=(id,o,v)=>'<select id="'+id+'">'+o.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('')+'</select>';
+ return'<div class="bbd"><div class="bs"><span class="bsr" id="gsv">Save Defaults</span><span class="bsr" id="grs">Restore Defaults</span><span class="bsm">Global Commodity Prices: '+CATS[S.cat][0]+'</span></div><div class="btabs" id="gtabs">'+Object.keys(CATS).map((k,i)=>'<a data-c="'+k+'" class="'+(S.cat===k?'on':'')+'">'+(i+1)+') '+CATS[k][0]+'</a>').join('')+'</div><div class="gctl">'+sel('gper',['YTD','1B','3B','1Th'],S.perf)+sel('gcur',['USD','IDR'],S.cur)+'<label><input type="radio" name="gm" value="perf"'+(S.mode==='perf'?' checked':'')+'>Performance</label><label><input type="radio" name="gm" value="ma"'+(S.mode==='ma'?' checked':'')+'>Mov Avg (20H)</label><label><input type="checkbox" id="gav"'+(S.avat?' checked':'')+'>AVAT vs 10h</label></div><div class="cd" style="padding:0;margin:0"><table id="gtb"></table></div><div class="mu" style="padding:4px 8px">Harga futures front-month dari Yahoo Finance (tidak resmi, bisa tertunda). AVAT = volume hari ini dibanding rata-rata 10 hari. Ketuk baris buat detail dan chart.</div></div>'};
+HOOK.glco=()=>{if(!q('gtb'))return;
+ q('gtabs').onclick=e=>{const a=e.target.closest('[data-c]');if(a){S.cat=a.dataset.c;draw()}};
+ q('gper').onchange=e=>{S.perf=e.target.value;render()};q('gcur').onchange=e=>{S.cur=e.target.value;draw()};
+ document.querySelectorAll('input[name=gm]').forEach(i=>i.onchange=()=>{S.mode=i.value;render()});q('gav').onchange=e=>{S.avat=e.target.checked;render()};
+ q('gsv').onclick=()=>{sv('tf_glco',S);toast('Default tersimpan')};q('grs').onclick=()=>{S=Object.assign({},DEF);sv('tf_glco',null);toast('Default dipulihkan');draw()};
+ q('gtb').onclick=e=>{const r=e.target.closest('.gr');if(r)pop(r.dataset.s)};load()};
+setInterval(()=>{if(typeof me!=='undefined'&&me&&view==='glco'&&q('gtb'))load()},60000);
+async function qt(sym){const j=await window.pj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range=1d&interval=5m'),m=j.chart&&j.chart.result&&j.chart.result[0]&&j.chart.result[0].meta,c=GD[sym]&&GD[sym].d;if(!m||!c||!m.regularMarketPrice)return;const p=m.regularMarketPrice;c.p=p;c.chg=p-c.pv;if(c.pv)c.pct=(p-c.pv)/c.pv*100;c.sp=c.sp.slice(0,-1).concat([p]);if(m.regularMarketTime)c.t=m.regularMarketTime*1000;if(m.regularMarketDayHigh)c.h=m.regularMarketDayHigh;if(m.regularMarketDayLow)c.l=m.regularMarketDayLow}
+let QB=0;async function quick(){if(QB)return;QB=1;try{const rows=[];CATS[S.cat][1].forEach(g=>g[1].forEach(r=>rows.push(r[0])));for(let i=0;i<rows.length;i+=6){await Promise.allSettled(rows.slice(i,i+6).map(qt));if(q('gtb'))render()}}finally{QB=0}}
+setInterval(()=>{if(typeof me!=='undefined'&&me&&view==='glco'&&q('gtb')&&!document.hidden)quick()},20000);
+if(!NAV.some(n=>n[0]==='glco')){const i=NAV.findIndex(n=>n[0]==='assets');NAV.splice(i<0?NAV.length:i+1,0,['glco','Komoditas'])}
+})();
+
+/* ===== ECO: Economic Calendars (gaya Bloomberg) ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const st=document.createElement('style');
+st.textContent=`#eco{max-width:1400px;margin:0 auto;font-size:13px}
+.eco-c{display:flex;align-items:center;gap:6px;padding:3px 6px;color:#fff;border-bottom:1px solid #1a1a1a}.eco-c i{display:inline-block;width:8px;height:16px;background:#1b5fd1;margin-right:4px}
+.eco-r{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;background:#b3121e;color:#fff;padding:2px 8px;font-weight:700}.eco-r span{cursor:pointer}.eco-r span:hover{background:#7a0d16}.eco-r .sp{flex:1}.eco-r .tt{cursor:default;color:#fff}
+.eco-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#000;border-bottom:1px solid #222;padding:0}
+.eco-f .or{background:var(--ac);color:#000;font-weight:700;padding:1px 8px}.eco-f select,.eco-f input{width:auto;margin:0;border:0;border-radius:0;background:var(--ac);color:#000;font:inherit;font-weight:700;padding:1px 6px}
+.eco-f .fg{display:flex;align-items:center;gap:6px}.eco-f .bw{color:#fff;margin:0 4px}.eco-f .dt{width:96px;text-align:center}
+.eco-f .clk{color:#fff;font-weight:700;min-width:80px;text-align:center}.eco-f label{display:inline-flex;align-items:center;gap:4px;color:#fff;font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;cursor:pointer}.eco-f label input{width:auto;margin:0;accent-color:#4aa3ff}
+.eco-v{margin-left:auto;display:flex;align-items:center;gap:10px;color:#fff;padding-right:8px}
+.eco-w{max-height:calc(100vh - 300px);min-height:360px;overflow:auto;background:#000;border-top:1px solid #222}
+#ect{width:100%;border-collapse:collapse;white-space:nowrap}
+#ect th{position:sticky;top:0;background:#000;color:#cfcfcf;font-weight:400;text-align:center;padding:2px 6px;border-bottom:1px solid #333;letter-spacing:0;text-transform:none;font-size:13px;z-index:1}
+#ect td{padding:1px 6px;border:0;color:var(--ac);text-align:right}
+#ect td.n{color:#fff;text-align:right;width:36px}#ect td.d{text-align:left;color:var(--ac)}#ect td.a,#ect td.m{text-align:center;width:22px;color:#6f6f6f}#ect td.r{width:26px;text-align:center}#ect td.e{text-align:left;color:#fff;font-weight:400}#ect td.p{text-align:center}
+#ect th:nth-child(n+7),#ect td:nth-child(n+7){width:92px}#ect td.e{width:100%}
+#ect tr.g0{background:#000}#ect tr.g1{background:#1a1a1a}#ect tr:hover{background:#0b3d91}
+.eco-g{color:#00d26a}.eco-bar{display:inline-flex;gap:1px;align-items:flex-end;height:11px}.eco-bar b{display:block;width:3px;background:#444}.eco-bar b.on{background:#fff}
+.eco-msg{padding:10px;color:var(--ac)}`;
+document.head.appendChild(st);
+const FL={USD:['🇺🇸','United States'],EUR:['🇪🇺','Euro Area'],GBP:['🇬🇧','United Kingdom'],JPY:['🇯🇵','Japan'],AUD:['🇦🇺','Australia'],CAD:['🇨🇦','Canada'],NZD:['🇳🇿','New Zealand'],CHF:['🇨🇭','Switzerland'],CNY:['🇨🇳','China']};
+const E={all:[],ts:0,err:0,country:ld('tf_eco_c','USD'),imp:ld('tf_eco_i','all'),view:ld('tf_eco_v','weekly'),old:0,from:null,to:null};
+const oldV=V.cal,oldH=HOOK.cal;
+const P=t=>{const o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)).forEach(p=>o[p.type]=p.value);return o};
+const dkey=t=>{const o=P(t);return o.month+'/'+o.day+'/'+o.year};
+const tstr=t=>{const o=P(t);return o.month+'/'+o.day+' '+(o.hour==='24'?'00':o.hour)+':'+o.minute};
+const pd=s=>{const m=String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[1]-1,+m[2])};
+const fd=d=>String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
+function range(){const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  if(E.from&&E.to)return[E.from,E.to];
+  if(E.view==='agenda')return[t0,new Date(t0.getTime()+7*864e5)];
+  const dow=(t0.getDay()+6)%7,mo=new Date(t0.getTime()-dow*864e5);return[mo,new Date(mo.getTime()+6*864e5)]}
+async function load(force){
+  if(!force&&E.all.length&&Date.now()-E.ts<6e5)return;
+  const U=['https://nfs.faireconomy.media/ff_calendar_thisweek.json','https://nfs.faireconomy.media/ff_calendar_nextweek.json'],r=await Promise.allSettled(U.map(u=>window.pj(u)));
+  const a=[];r.forEach(x=>{if(x.status==='fulfilled'&&Array.isArray(x.value))x.value.forEach(e=>{const t=Date.parse(e.date);if(!isNaN(t))a.push({t,c:e.country,ev:e.title||'',imp:e.impact||'',sv:e.forecast||'',pr:e.previous||'',ac:e.actual||'',rv:e.revised||''})})});
+  if(a.length){a.sort((x,y)=>x.t-y.t);E.all=a;E.ts=Date.now();E.err=0;sv('tf_eco_cache',a)}
+  else{const c=ld('tf_eco_cache',[]);if(c.length&&!E.all.length)E.all=c;E.err=1}}
+const per=s=>{const m=s.match(/\b(m\/m|y\/y|q\/q|w\/w|Flash|Prelim|Final|Revised)\b/i);return m?m[1]:'--'};
+const bars=i=>{const n=i==='High'?3:i==='Medium'?2:i==='Low'?1:0;return '<span class="eco-bar">'+[4,7,11].map((h,k)=>'<b style="height:'+h+'px" class="'+(k<n?'on':'')+'"></b>').join('')+'</span>'};
+const v=s=>s==null||s===''?'--':esc(s);
+function rows(){
+  const [a,b]=range(),a0=a.getTime(),b0=b.getTime()+864e5;
+  let L=E.all.filter(e=>(E.country==='ALL'||e.c===E.country)&&e.imp!=='Holiday'&&e.t+0>=a0-12*36e5&&e.t<b0+12*36e5);
+  L=L.filter(e=>{const d=pd(dkey(e.t));return d&&d.getTime()>=a0&&d.getTime()<b0});
+  if(E.imp==='high')L=L.filter(e=>e.imp==='High');else if(E.imp==='med')L=L.filter(e=>e.imp==='High'||e.imp==='Medium');
+  return L}
+function body(){
+  const L=rows();if(!L.length)return '<tr><td colspan="11" class="eco-msg" style="text-align:left">'+(E.err&&!E.all.length?'Data kalender tidak bisa dimuat. Cek koneksi lalu tekan 1) Calendars, atau buka 4) Settings untuk kalender widget.':'Tidak ada rilis ekonomi pada rentang ini. Ubah tanggal atau negara.')+'</td></tr>';
+  let g=-1,last='';return L.map((e,i)=>{const k=dkey(e.t);if(k!==last){g++;last=k}
+    return '<tr class="g'+(g%2)+'" data-i="'+E.all.indexOf(e)+'"><td class="n">'+(i+1)+')</td><td class="d">'+tstr(e.t)+'</td><td class="a">◂)</td><td class="m">'+(e.imp==='High'?'<span class="eco-g">▲</span>':'')+'</td><td class="r">'+bars(e.imp)+'</td><td class="e">'+esc(e.ev)+(FL[e.c]&&E.country==='ALL'?' <span class="mu">'+e.c+'</span>':'')+'</td><td class="p">'+per(e.ev)+'</td><td>'+v(e.sv)+'</td><td>'+v(e.ac)+'</td><td>'+v(e.pr)+'</td><td>'+v(e.rv)+'</td></tr>'}).join('')}
+const sel=(id,o,c)=>'<select id="'+id+'">'+o.map(x=>'<option value="'+x[0]+'"'+(x[0]===c?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
+window.ecoBack=()=>{E.old=0;draw()};
+V.cal=()=>{if(E.old)return '<button class="s" onclick="ecoBack()" style="margin-bottom:8px">‹ Kembali ke tampilan ECO</button>'+oldV();const [a,b]=range();
+  return '<div id="eco"><div class="eco-c"><i></i><span>9 &lt;GO&gt; to Save as Default</span></div>'
+  +'<div class="eco-r"><span id="ecal">1) Calendars ▾</span><span id="eal">2) Alerts</span><span id="eex">3) Export ▾</span><span id="est">4) Settings ▾</span><span class="sp"></span><span class="tt">Economic Calendars</span></div>'
+  +'<div class="eco-f"><div class="fg">'+sel('ecc',[['ALL','All Countries']].concat(Object.keys(FL).map(k=>[k,FL[k][0]+' '+FL[k][1]])),E.country)+'</div><span class="clk" id="eck">--:--:--</span><span class="fg"><input class="dt" id="ecf" value="'+fd(a)+'"><span class="bw">-</span><input class="dt" id="ect2" value="'+fd(b)+'"></span></div>'
+  +'<div class="eco-f"><span class="or">Economic Releases</span>'+sel('eci',[['all','All Economic Releases'],['med','Medium + High importance'],['high','High importance only']],E.imp)+'<div class="eco-v">View <label><input type="radio" name="ecv" value="agenda"'+(E.view==='agenda'?' checked':'')+'>Agenda</label><label><input type="radio" name="ecv" value="weekly"'+(E.view==='weekly'?' checked':'')+'>Weekly</label></div></div>'
+  +'<div class="eco-w"><table id="ect"><thead><tr><th>#</th><th>Date Time</th><th>A</th><th>M</th><th>R</th><th style="text-align:left">Event</th><th>Period</th><th>Surv(M)</th><th>Actual</th><th>Prior</th><th>Revised</th></tr></thead><tbody id="ecb"><tr><td colspan="11" class="eco-msg" style="text-align:left">Memuat kalender...</td></tr></tbody></table></div></div>'};
+let CK=null;
+HOOK.cal=()=>{if(E.old)return oldH();
+  const T=()=>{const e=q('eck');if(!e){clearInterval(CK);return}e.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'})};T();clearInterval(CK);CK=setInterval(T,1000);
+  const R=()=>{const b=q('ecb');if(b)b.innerHTML=body()};
+  const bust=()=>{E.from=pd(q('ecf').value);E.to=pd(q('ect2').value);if(!E.from||!E.to||E.to<E.from){E.from=E.to=null}R()};
+  q('ecc').onchange=e=>{E.country=e.target.value;sv('tf_eco_c',E.country);draw()};
+  q('eci').onchange=e=>{E.imp=e.target.value;sv('tf_eco_i',E.imp);R()};
+  document.querySelectorAll('input[name=ecv]').forEach(i=>i.onchange=()=>{E.view=i.value;E.from=E.to=null;sv('tf_eco_v',E.view);draw()});
+  q('ecf').onchange=bust;q('ect2').onchange=bust;
+  q('ecal').onclick=async()=>{toast('Memuat ulang kalender...');await load(true);if(q('ecb')){R();toast(E.err?'Gagal memuat, pakai data tersimpan':'Kalender diperbarui')}};
+  q('eal').onclick=()=>{location.hash='alerts'};
+  q('est').onclick=()=>{E.old=1;draw()};
+  q('eex').onclick=()=>{const L=rows(),c=[['Tanggal WIB','Negara','Event','Impact','Survey','Actual','Prior']].concat(L.map(e=>[tstr(e.t),e.c,e.ev,e.imp,e.sv,e.ac,e.pr])).map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='economic-calendar.csv';a.click();toast('CSV diunduh')};
+  q('ecb').onclick=ev=>{const r=ev.target.closest('tr[data-i]');if(!r)return;const e=E.all[+r.dataset.i];if(e&&window.tfPop)tfPop(e.ev,[['Negara',(FL[e.c]?FL[e.c][1]:e.c)+' ('+e.c+')'],['Waktu (WIB)',tstr(e.t)],['Dampak',e.imp||'-'],['Survey',e.sv||'--'],['Actual',e.ac||'--'],['Prior',e.pr||'--']],null)};
+  R();load().then(()=>{if(q('ecb'))R()})};
+})();
+
+/* ===== LIVE TICK: harga bergerak real-time (konsep & layout tetap) ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const st=document.createElement('style');
+st.textContent=`@keyframes lfu{from{background:rgba(0,210,106,.5)}to{background:transparent}}@keyframes lfd{from{background:rgba(255,67,61,.5)}to{background:transparent}}
+.lfu{animation:lfu .8s ease-out}.lfd{animation:lfd .8s ease-out}
+.bq[data-live="1"]::after{content:" ● LIVE " attr(data-src);color:#00d26a;font-size:10px;font-weight:800;letter-spacing:.08em;animation:bl 1.4s steps(1) infinite}
+.bq[data-live="0"]::after{content:" ○ delay";color:#8f8672;font-size:10px}
+.sr span:nth-child(2){transition:none}`;
+document.head.appendChild(st);
+const num=s=>{const m=String(s).replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
+const fx=(v,d=2)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const on=()=>typeof me!=='undefined'&&me;
+
+/* ---------- 1) Flash hijau/merah tiap angka berubah ---------- */
+const SEL='#bq b,#gq .big,#xq .big,#sb .sr span,[id^="ap"],[id^="ac"],#gtb tr.gr td,#bpc td:nth-child(2),#bpi td:nth-child(2)';
+const memK=new Map(),memE=new WeakMap();
+function keyOf(el){
+  if(el.id)return 'i:'+el.id;
+  const r=el.closest&&el.closest('tr.gr');if(r)return 'g:'+r.dataset.s+':'+[...r.children].indexOf(el);
+  const s=el.closest&&el.closest('#sb .sr');if(s)return 's:'+(s.firstElementChild?s.firstElementChild.textContent:'')+':'+[...s.children].indexOf(el);
+  return null}
+function flash(el,dir){el.classList.remove('lfu','lfd');void el.offsetWidth;el.classList.add(dir>0?'lfu':'lfd');setTimeout(()=>el.classList.remove('lfu','lfd'),850)}
+function check(el){
+  if(!el||!el.matches||!el.matches(SEL))return;
+  const v=num(el.textContent);if(isNaN(v))return;
+  const k=keyOf(el);let o;
+  if(k){o=memK.get(k);memK.set(k,v)}else{o=memE.get(el);memE.set(el,v)}
+  if(o!=null&&v!==o)flash(el,v>o?1:-1)}
+const mo=new MutationObserver(ms=>{
+  const seen=new Set();
+  ms.forEach(m=>{let n=m.target;if(n.nodeType===3)n=n.parentElement;if(!n||seen.has(n))return;seen.add(n);
+    if(n.matches&&n.matches(SEL))check(n);
+    if(n.querySelectorAll&&m.type==='childList')n.querySelectorAll(SEL).forEach(e=>{if(!seen.has(e)){seen.add(e);check(e)}})})});
+function startObs(){const a=document.body;if(a)mo.observe(a,{subtree:true,childList:true,characterData:true})}
+startObs();
+
+/* ---------- 2) Emas live: Binance PAXG (stream) + offset ke spot xaus.com ---------- */
+const L={paxg:null,btc:null,ag:null,ga:null,gaP:null,gaT:0,ts:0,src:''};
+let W1=null,rt=0,quiet=0;
+function conn(){
+  try{if(W1)W1.close()}catch(e){}
+  try{
+    W1=new WebSocket('wss://data-stream.binance.vision/stream?streams=paxgusdt@miniTicker/btcusdt@miniTicker');
+    W1.onmessage=e=>{try{const x=JSON.parse(e.data).data;if(x.s==='PAXGUSDT'){L.paxg=+x.c;L.ts=Date.now()}else if(x.s==='BTCUSDT')L.btc=+x.c;rt=0}catch(er){}};
+    W1.onclose=()=>{setTimeout(conn,Math.min(30000,2000*(++rt)))};
+    W1.onerror=()=>{try{W1.close()}catch(e){}}
+  }catch(e){setTimeout(conn,10000)}}
+conn();
+/* fallback: kalau stream mati, tarik harga emas tiap 5 detik */
+async function poll(){
+  if(!on()||document.hidden)return;
+  try{const j=await window.pj('https://api.gold-api.com/price/XAU');if(j&&+j.price){L.ga=+j.price;L.gaP=L.paxg;L.gaT=Date.now()}}catch(e){}}
+setInterval(poll,3000);poll();
+async function pollAg(){if(!on()||document.hidden)return;try{const j=await window.pj('https://api.gold-api.com/price/XAG');if(j&&+j.price)L.ag=+j.price}catch(e){}}
+setInterval(pollAg,6000);pollAg();
+window.LIVEBTC=()=>L.btc;window.LIVEAG=()=>L.ag;
+/* sinkron offset ke spot xaus.com tiap kali spot baru masuk */
+function sync(){}
+function gold(){const n=Date.now();
+  if(L.ga!=null&&n-L.gaT<20000){L.src='gold-api';return L.ga+(L.paxg!=null&&L.gaP!=null&&n-L.ts<15000?L.paxg-L.gaP:0)}
+  if(L.paxg!=null&&n-L.ts<15000){L.src='PAXG';return L.paxg}
+  return null}
+window.LIVEGOLD=gold;
+/* tarik spot baru tiap 30 dtk (cache gSpot 60 dtk, jadi paksa expire sedikit) */
+setInterval(()=>{if(on()&&!document.hidden&&typeof G!=='undefined'){G.t.spot=0;try{gSpot().catch(()=>{})}catch(e){}}},45000);
+
+function tick(){
+  if(!on())return;
+  const p=gold(),live=p!=null;
+  const bq=q('bq');if(bq){bq.dataset.live=live?'1':'0';bq.dataset.src=L.src||''}
+  if(p==null)return;
+  if(bq){const sp=[...bq.querySelectorAll('span.mu')].find(x=>/^At /.test(x.textContent));if(sp)sp.textContent='At '+new Date(Math.max(L.ts,L.gaT)).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta'})+' d'}
+  if(typeof view!=='undefined'&&view==='dash'&&window.lvRender)window.lvRender();
+  /* header XAU */
+  if(bq){const b=bq.querySelectorAll('b');
+    if(b.length>=6){const o=num(b[3].textContent),h=num(b[4].textContent),l=num(b[5].textContent),ch=isNaN(o)?null:p-o,u=ch==null||ch>=0;
+      const t1='USD';b[1].className=u?'up':'dn';b[1].textContent=(u?'↑ ':'↓ ')+fx(p);
+      b[2].className=u?'up':'dn';b[2].textContent=ch==null?'':(u?'+':'')+fx(ch);
+      if(!isNaN(h)&&p>h)b[4].textContent=fx(p);if(!isNaN(l)&&p<l)b[5].textContent=fx(p)}}
+  /* kartu emas di Dashboard & XAUUSD */
+  ['#gq','#xq'].forEach(s=>{const c=document.querySelector(s);if(!c)return;const big=c.querySelector('.big');if(big&&/^\$/.test(big.textContent)||big&&big.textContent==='...')big.textContent='$'+fx(p);
+    if(L.btc){const sm=[...c.querySelectorAll('small')].find(x=>/BTC \$/.test(x.textContent));if(sm)sm.textContent=sm.textContent.replace(/BTC \$[\d,\.]+/,'BTC $'+fx(L.btc,0))}})}
+setInterval(tick,1000);
+
+/* ---------- 3) Watchlist kiri (Crypto) live via Binance ---------- */
+let W2=null,sub='',base24={};
+function sideSyms(){const rows=document.querySelectorAll('#sb .sr');if(!rows.length||typeof SD==='undefined'||SD.t!=='crypto')return [];
+  return [...rows].map(r=>(r.firstElementChild&&r.firstElementChild.textContent||'').trim().toLowerCase()).filter(x=>/^[a-z0-9]{2,10}$/.test(x))}
+const fp=p=>p>=1?fx(p,2):fx(p,4);
+function sideWS(){
+  const sy=sideSyms(),key=sy.join(',');if(key===sub)return;sub=key;
+  try{if(W2)W2.close()}catch(e){}if(!sy.length)return;
+  try{
+    const st=sy.filter(s=>s!=='usdt'&&s!=='usdc').map(s=>s+'usdt@miniTicker');
+    W2=new WebSocket('wss://data-stream.binance.vision/stream?streams='+st.join('/'));
+    W2.onmessage=e=>{try{const x=JSON.parse(e.data).data,sym=x.s.replace(/USDT$/,'').toLowerCase(),c=+x.c,o=+x.o;
+      const row=[...document.querySelectorAll('#sb .sr')].find(r=>r.firstElementChild&&r.firstElementChild.textContent.trim().toLowerCase()===sym);if(!row)return;
+      const a=row.children[1],b=row.children[2],pc=o?(c-o)/o*100:null;
+      if(a)a.textContent='$'+fp(c);
+      if(b&&pc!=null){b.className=pc>=0?'up':'dn';b.textContent=(pc>=0?'+':'')+fx(pc)+'%'}}catch(er){}};
+    W2.onclose=()=>{sub=''};
+  }catch(e){sub=''}}
+setInterval(()=>{if(on()&&!document.hidden)sideWS()},2500);
+
+/* ---------- 4) Hemat baterai: jeda saat tab disembunyikan ---------- */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sub='';if(!W1||W1.readyState>1)conn()}});
+})();
+
+/* ===== XAUUSD LIVE PRO: tick chart ala Bloomberg GIP + mosaik panel di Dashboard ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const fx=(v,d=2)=>v==null||isNaN(v)?'-':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const UP='#00d26a',DN='#ff433d',AC='#ff9f1a',CY='#3fd0ff',BLU='#7aa2ff';
+const tm=(t,s)=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:s?'2-digit':undefined,hour12:false});
+const S={k:[],tk:[],b:[],a:[],tape:[],btc:[],btcp:null,paxg:null,off:0,oi:0,bid:null,ask:null,t24:null,cnt:0,tps:[],basis:[],gsr:[],win:900,hov:null,ws:null,rt:0,live:0,lag:0,seen:0,dirty:1,lr:0,ls:0,bl:0,gl:0,sd:0,st:0,idle:0,nl:0,nw:[],al:null,lp:null,n:0,loop:0};
+const px=()=>S.paxg==null?null:S.paxg+S.off;
+const wantWS=()=>typeof me!=='undefined'&&me&&view==='dash';
+const T=f=>{try{f()}catch(e){}};
+
+const st=document.createElement('style');
+st.textContent=`#zdx{max-width:1400px;margin:0 auto}
+.zt{background:#000;padding:3px 8px 0;white-space:nowrap;overflow-x:auto;line-height:1.5}.zt b{color:#fff}.zt .zb{font-size:18px}
+.zo{display:flex;background:var(--ac);color:#000;font-weight:700;padding:0 8px;gap:14px;white-space:nowrap;overflow:hidden}.zo i{font-style:normal;background:#b3121c;color:#fff;margin-left:auto;padding:0 10px}
+.zr{display:flex;flex-wrap:wrap;gap:3px;align-items:center;background:#161000;border-bottom:1px solid #2a2a2a;padding:2px 8px;color:var(--ac)}
+.zr button{background:#1a1a1a;color:#ddd;border:1px solid #333;padding:1px 9px;font:inherit;cursor:pointer}.zr button.on{background:#0b3d91;color:#fff;border-color:#3b82f6}
+.zc{display:block;width:100%}.zs{display:flex;align-items:center;gap:8px;padding:2px 8px;color:var(--mu);font-size:11px}
+.zd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555}.zd.on{background:#00d26a;animation:bl 1.4s steps(1) infinite}
+.zp table{width:100%}.zp td,.zp th{padding:1px 8px}.zp th{color:var(--mu);font-weight:400}.zp .rk{padding:6px 8px}.zp .rk input{width:100%}
+.zg{position:relative;height:10px;background:#111}.zg i,.zg b{position:absolute;top:0;bottom:0}`;
+document.head.appendChild(st);
+
+/* ---------- gambar ---------- */
+function cv(id){const c=q(id);if(!c)return null;const r=c.getBoundingClientRect();if(r.width<10)return null;const d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);g.font='10px Menlo,Consolas,monospace';g.textAlign='left';return{g,w:r.width,h:r.height}}
+const nod=(g,w,h)=>{g.fillStyle='#8f8672';g.textAlign='center';g.fillText('menunggu data live...',w/2,h/2);g.textAlign='left'};
+function grid(g,W,h,pt,H,mn,mx,dec){g.strokeStyle='#1c1c1c';g.fillStyle='#8f8672';g.lineWidth=1;for(let i=0;i<=4;i++){const y=pt+H*i/4;g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(W,Math.round(y)+.5);g.stroke();g.fillText(fx(mx-(mx-mn)*i/4,dec),W+4,Math.min(h-2,Math.max(9,y+3)))}}
+const tag=(g,W,y,t,col)=>{g.fillStyle=col;g.fillRect(W,y-7,56,14);g.fillStyle='#000';g.fillText(t,W+3,y+3)};
+function ds(a,n){if(a.length<=n*2)return a;const o=[],b=a.length/n;for(let i=0;i<n;i++){const s=Math.floor(i*b),e=Math.floor((i+1)*b);let lo=a[s],hi=a[s];for(let j=s;j<e;j++){if(a[j].y<lo.y)lo=a[j];if(a[j].y>hi.y)hi=a[j]}o.push(lo.x<hi.x?lo:hi);if(lo!==hi)o.push(lo.x<hi.x?hi:lo)}if(o[o.length-1]!==a[a.length-1])o.push(a[a.length-1]);return o}
+function LC(id,ss,o){o=o||{};const c=cv(id);if(!c)return null;const{g,w,h}=c,pl=56,pb=o.time===false?4:14,pt=4,W=w-pl,H=h-pb-pt,dec=o.dec==null?2:o.dec;
+let x0=1/0,x1=-1/0;const ys=[];ss.forEach(s=>s.d.forEach(p=>{if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;ys.push(p.y)}));
+if(ys.length<2){nod(g,w,h);return null}
+if(o.x0!=null){x0=o.x0;x1=o.x1}if(x1<=x0)x1=x0+1;
+const fixed=o.min!=null||o.max!=null;if(!fixed)(o.lines||[]).forEach(l=>ys.push(l.y));
+let mn=o.min!=null?o.min:Math.min(...ys),mx=o.max!=null?o.max:Math.max(...ys);if(mx-mn<1e-9){mx+=1;mn-=1}
+if(!fixed){const p=(mx-mn)*.08;mn-=p;mx+=p}
+const X=x=>(x-x0)/(x1-x0)*W,Y=y=>pt+(1-(y-mn)/(mx-mn))*H;
+grid(g,W,h-pb,pt,H,mn,mx,dec);
+if(o.time!==false){g.fillStyle='#8f8672';for(let i=0;i<=5;i++){const t=x0+(x1-x0)*i/5;g.fillText(tm(t,0),Math.min(Math.max(X(t)-14,0),W-30),h-3)}}
+(o.lines||[]).forEach(l=>{g.strokeStyle=l.col;g.lineWidth=1;g.setLineDash(l.dash?[4,3]:[]);g.beginPath();g.moveTo(0,Y(l.y));g.lineTo(W,Y(l.y));g.stroke();g.setLineDash([]);if(l.tag)tag(g,W,Y(l.y),fx(l.y,dec),l.col)});
+ss.forEach(s=>{if(s.d.length<2)return;g.beginPath();s.d.forEach((p,i)=>{const x=X(p.x),y=Y(p.y);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=s.col;g.lineWidth=s.w||1.2;g.stroke();
+if(s.fill){g.lineTo(X(s.d[s.d.length-1].x),pt+H);g.lineTo(X(s.d[0].x),pt+H);g.closePath();const gr=g.createLinearGradient(0,pt,0,pt+H);gr.addColorStop(0,s.fill[0]);gr.addColorStop(1,s.fill[1]);g.fillStyle=gr;g.fill()}});
+if(o.tag&&ss[0].d.length){const L=ss[0].d[ss[0].d.length-1];tag(g,W,Y(L.y),fx(L.y,dec),o.tagc||'#fff')}
+return{g,X,Y,x0,x1,W,H,pt,mn,mx}}
+function BARS(id,v,o){o=o||{};const r=cv(id);if(!r||!v.length)return;const{g,w,h}=r,pt=4,pb=4,W=w-56,H=h-pt-pb,m=Math.max(o.floor||1e-9,...v.map(Math.abs)),lo=o.pos?0:-m,Y=y=>pt+(1-(y-lo)/(m-lo))*H,bw=W/v.length;
+grid(g,W,h,pt,H,lo,m,o.dec==null?1:o.dec);
+v.forEach((x,i)=>{g.fillStyle=o.pos?(o.col||AC):(x>=0?UP:DN);const y0=Y(0),y1=Y(x);g.fillRect(i*bw+1,Math.min(y0,y1),Math.max(1,bw-2),Math.max(1,Math.abs(y1-y0)))});
+if(!o.pos){g.strokeStyle='#555';g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke()}
+if(o.txt){g.fillStyle='#ddd';g.fillText(o.txt,4,12)}}
+
+/* ---------- indikator ---------- */
+const ema=(c,n)=>{const k=2/(n+1);let e=c[0];for(let i=1;i<c.length;i++)e=c[i]*k+e*(1-k);return e};
+function rsiA(c,n){n=n||14;if(c.length<n+2)return[];let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;const o=[100-100/(1+g/(l||1e-9))];for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o.push(100-100/(1+g/(l||1e-9)))}return o}
+
+/* ---------- data live ---------- */
+function msg(m){const d=m.data,s=m.stream||'';if(!d)return;const n=Date.now();S.seen=n;
+if(s.endsWith('@aggTrade')){const p=+d.p,qt=+d.q,t=d.T||n,sd=d.m?-1:1;S.paxg=p;S.tk.push({t,p,q:qt,s:sd});if(S.tk.length>40000)S.tk.splice(0,10000);S.tape.unshift({t,p,q:qt,s:sd});if(S.tape.length>30)S.tape.pop();S.cnt++;S.n++;S.lag=n-(d.E||n);chkAlert()}
+else if(s.indexOf('@kline')>0){const k=d.k,r={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v},L=S.k[S.k.length-1];if(L&&L.t===r.t)S.k[S.k.length-1]=r;else{S.k.push(r);if(S.k.length>1500)S.k.shift()}}
+else if(s.indexOf('@depth')>0){S.b=d.bids||[];S.a=d.asks||[]}
+else if(s.endsWith('@bookTicker')){S.bid=+d.b;S.ask=+d.a}
+else if(s.endsWith('@ticker')){S.t24={o:+d.o,h:+d.h,l:+d.l,c:+d.c,v:+d.v,qv:+d.q,pc:+d.P}}
+else if(s.endsWith('@miniTicker')){S.btcp=+d.c}
+S.dirty=1}
+function conn(){if(S.ws&&S.ws.readyState<2)return;
+const u='wss://data-stream.binance.vision/stream?streams='+['paxgusdt@aggTrade','paxgusdt@kline_1m','paxgusdt@depth20@100ms','paxgusdt@bookTicker','paxgusdt@ticker','btcusdt@miniTicker'].join('/');
+try{const w=S.ws=new WebSocket(u);w.onopen=()=>{S.live=1;S.rt=0};w.onmessage=e=>{try{msg(JSON.parse(e.data))}catch(x){}};
+w.onclose=()=>{S.live=0;if(S.ws===w)S.ws=null;setTimeout(()=>{if(wantWS())conn()},Math.min(15000,1500*(++S.rt)))};w.onerror=()=>{try{w.close()}catch(x){}}}catch(x){}}
+async function kl(sym,lim){for(const b of ['https://data-api.binance.vision','https://api.binance.com']){try{const r=await fetch(b+'/api/v3/klines?symbol='+sym+'&interval=1m&limit='+lim);if(!r.ok)continue;const a=await r.json();if(Array.isArray(a)&&a.length)return a.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}))}catch(e){}}return[]}
+async function seed(){S.sd=1;const[g,b]=await Promise.all([kl('PAXGUSDT',720),kl('BTCUSDT',90)]);
+if(g.length){const f=S.k.length?S.k[0].t:1/0;S.k=g.filter(x=>x.t<f).concat(S.k);if(S.paxg==null)S.paxg=g[g.length-1].c}else S.sd=0;
+if(b.length)S.btc=b;S.dirty=1}
+
+/* ---------- Alert ---------- */
+function alUI(){const e=q('zalo');if(!e)return;const a=S.al;e.textContent=a?'Alert aktif: '+(a.s>0?'naik ke ':'turun ke ')+fx(a.p):'Belum ada alert.'}
+function chkAlert(){const a=S.al;if(!a||S.paxg==null)return;const p=px();if((a.s>0&&p>=a.p)||(a.s<0&&p<=a.p)){S.al=null;sv('tf_zalert',null);toast('🔔 XAUUSD menyentuh '+fx(a.p));if(navigator.vibrate)navigator.vibrate(300);alUI()}}
+
+/* ---------- render ---------- */
+function heroPts(win){const n=Date.now(),t0=n-win*1000,o=[],f=S.tk.length?S.tk[0].t:1/0;for(const k of S.k){const t=k.t+59000;if(t>=t0&&t<f)o.push({x:t,y:k.c})}for(const k of S.tk)if(k.t>=t0)o.push({x:k.t,y:k.p});return o}
+function hero(){const n=Date.now(),win=S.win,raw=heroPts(win),hc=q('zhero');if(raw.length<2){LC('zhero',[{d:[]}]);return}
+const pts=ds(raw,Math.max(120,Math.floor((hc?hc.clientWidth:600)/1.5))).map(p=>({x:p.x,y:p.y+S.off}));
+let hi=-1/0,lo=1/0,sum=0;raw.forEach(p=>{const v=p.y+S.off;if(v>hi)hi=v;if(v<lo)lo=v;sum+=v});const avg=sum/raw.length,last=pts[pts.length-1].y,t=S.t24||{};
+const r=LC('zhero',[{d:pts,col:'#b9d4ff',fill:['rgba(40,90,170,.62)','rgba(8,24,56,.12)'],w:1.1}],{x0:n-win*1000,x1:n,tag:1,tagc:last>=pts[0].y?UP:DN,lines:[{y:avg,col:CY,dash:1,tag:1},{y:hi,col:'#26354d',dash:1},{y:lo,col:'#26354d',dash:1}]});if(!r)return;
+const g=r.g;
+if(r.W>340){const lg=[['#fff','Last Price',last],[AC,'Open 24h',t.o!=null?t.o+S.off:null],[UP,'High',hi],[CY,'Average',avg],[DN,'Low',lo]],bw=150,bh=lg.length*11+6,bx=r.W-bw-6,by=r.pt+r.H-bh-4;
+g.fillStyle='rgba(0,0,0,.72)';g.fillRect(bx,by,bw,bh);g.strokeStyle='#333';g.strokeRect(bx+.5,by+.5,bw,bh);
+lg.forEach((l,i)=>{const y=by+11*(i+1);g.fillStyle=l[0];g.fillRect(bx+4,y-7,6,6);g.fillStyle='#ddd';g.fillText(l[1],bx+14,y);g.textAlign='right';g.fillText(l[2]==null?'-':fx(l[2]),bx+bw-4,y);g.textAlign='left'})}
+if(S.hov&&S.hov.x<r.W){const tt=r.x0+S.hov.x/r.W*(r.x1-r.x0);let b=pts[0];for(const p of pts)if(Math.abs(p.x-tt)<Math.abs(b.x-tt))b=p;const x=r.X(b.x),y=r.Y(b.y);
+g.strokeStyle='#888';g.setLineDash([3,3]);g.beginPath();g.moveTo(x,r.pt);g.lineTo(x,r.pt+r.H);g.moveTo(0,y);g.lineTo(r.W,y);g.stroke();g.setLineDash([]);
+g.fillStyle='#fff';g.beginPath();g.arc(x,y,3,0,7);g.fill();const s=tm(b.x,1)+'  '+fx(b.y),tw=g.measureText(s).width+10,bx=Math.min(Math.max(x-tw/2,0),r.W-tw);g.fillStyle='#0b3d91';g.fillRect(bx,r.pt,tw,15);g.fillStyle='#fff';g.fillText(s,bx+5,r.pt+11)}}
+function head(){const p=px();if(p==null)return;const t=S.t24||{},set=(id,v)=>{const e=q(id);if(e&&e.textContent!==v)e.textContent=v},ch=t.o!=null?p-(t.o+S.off):null,up=ch==null||ch>=0,e=q('zp');
+if(e){const v=(up?'↑ ':'↓ ')+fx(p);if(e.textContent!==v){if(S.lp!=null){e.classList.remove('lfu','lfd');void e.offsetWidth;e.classList.add(p>S.lp?'lfu':'lfd')}e.textContent=v}e.className='zb '+(up?'up':'dn');S.lp=p}
+const c=q('zc');if(c){c.className=up?'up':'dn';c.textContent=ch==null?'-':(up?'+':'')+fx(ch)+' ('+fx(t.pc)+'%)'}
+set('zba',S.bid!=null?fx(S.bid+S.off)+' / '+fx(S.ask+S.off):'-');set('zv',fx(t.v,0));set('zat',S.tape.length?tm(S.tape[0].t,1):'--:--:--');
+set('zo',t.o!=null?fx(t.o+S.off):'-');set('zh',t.h!=null?fx(t.h+S.off):'-');set('zl',t.l!=null?fx(t.l+S.off):'-');set('zva',t.qv!=null?fx(t.qv/1e6)+'M':'-');set('zlag',S.lag+' ms');
+const on=S.live&&Date.now()-S.seen<5000,d=q('zdot');if(d)d.className='zd'+(on?' on':'');set('zsrc',on?(S.oi?'LIVE · tick PAXG/USDT + offset spot XAU':'LIVE · tick PAXG/USDT (proxy XAU)'):(S.ws?'menyambung...':'terputus, mencoba lagi'))}
+function candles(){const K=S.k.slice(-60),r=cv('zcdl');if(!r)return;const{g,w,h}=r;if(K.length<2){nod(g,w,h);return}
+const pl=56,pt=4,pb=14,W=w-pl,H=h-pb-pt;let mn=1/0,mx=-1/0;K.forEach(k=>{if(k.l<mn)mn=k.l;if(k.h>mx)mx=k.h});mn+=S.off;mx+=S.off;const pd=(mx-mn)*.06||1;mn-=pd;mx+=pd;
+const Y=v=>pt+(1-(v+S.off-mn)/(mx-mn))*H,bw=W/K.length;grid(g,W,h-pb,pt,H,mn,mx,2);
+K.forEach((k,i)=>{const x=i*bw+bw/2,c=k.c>=k.o?UP:DN;g.strokeStyle=g.fillStyle=c;g.beginPath();g.moveTo(x,Y(k.h));g.lineTo(x,Y(k.l));g.stroke();const y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c));g.fillRect(x-bw*.35,y1,bw*.7,Math.max(1,y2-y1))});
+g.fillStyle='#8f8672';[0,20,40,59].forEach(i=>{if(K[i])g.fillText(tm(K[i].t,0),Math.min(i*bw,W-30),h-3)});const L=K[K.length-1];tag(g,W,Y(L.c),fx(L.c+S.off),L.c>=L.o?UP:DN)}
+function flow(){const n=Date.now(),B=30,bs=1e4,t0=Math.floor(n/bs)*bs-(B-1)*bs,v=new Array(B).fill(0);for(let i=S.tk.length-1;i>=0;i--){const k=S.tk[i];if(k.t<t0)break;v[Math.max(0,Math.min(B-1,Math.floor((k.t-t0)/bs)))]+=k.s*k.q}
+const s=v.reduce((a,b)=>a+b,0);BARS('zflow',v,{floor:.5,txt:'Δ 5m: '+(s>=0?'+':'')+fx(s,1)+' oz (buy − sell)'})}
+function depth(){const r=cv('zdep');if(!r)return;const{g,w,h}=r,B=S.b.slice(0,20).map(x=>[+x[0]+S.off,+x[1]]),A=S.a.slice(0,20).map(x=>[+x[0]+S.off,+x[1]]);if(!B.length||!A.length){nod(g,w,h);return}
+let c=0;const cb=B.map(x=>[x[0],c+=x[1]]);c=0;const ca=A.map(x=>[x[0],c+=x[1]]),x0=cb[cb.length-1][0],x1=ca[ca.length-1][0],my=Math.max(cb[cb.length-1][1],ca[ca.length-1][1]),pb=14,pt=4,H=h-pb-pt,X=p=>(p-x0)/(x1-x0)*w,Y=v=>pt+(1-v/my)*H;
+const poly=(a,col)=>{g.beginPath();a.forEach((p,i)=>{const x=X(p[0]),y=Y(p[1]);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=col;g.lineWidth=1.3;g.stroke();g.lineTo(X(a[a.length-1][0]),pt+H);g.lineTo(X(a[0][0]),pt+H);g.closePath();g.fillStyle=col+'40';g.fill()};
+poly(cb.slice().reverse(),UP);poly(ca,DN);g.fillStyle='#8f8672';g.fillText(fx(x0),2,h-3);g.textAlign='center';g.fillText(fx((B[0][0]+A[0][0])/2),w/2,h-3);g.textAlign='right';g.fillText(fx(x1),w-2,h-3);g.textAlign='left'}
+function fast(){T(head);T(hero);T(candles);T(depth);T(flow)}
+
+/* ---------- panel lambat (500 ms) ---------- */
+function tape(){const e=q('ztape');if(!e)return;e.innerHTML='<table><tr><th>Waktu</th><th>Harga</th><th>Oz</th><th>Sisi</th></tr>'+S.tape.slice(0,12).map(x=>`<tr><td>${tm(x.t,1)}</td><td class="${x.s>0?'up':'dn'}">${fx(x.p+S.off)}</td><td>${fx(x.q,3)}</td><td class="${x.s>0?'up':'dn'}">${x.s>0?'BUY':'SELL'}</td></tr>`).join('')+'</table>'}
+function rsiP(){const R=rsiA(S.k.map(k=>k.c)).slice(-90);LC('zrsi',[{d:R.map((y,i)=>({x:i,y})),col:AC}],{time:false,min:0,max:100,dec:0,lines:[{y:70,col:'#5a3a3a',dash:1},{y:30,col:'#2f5a3a',dash:1}]})}
+function cmp(){const G=S.k.slice(-60).map(k=>k.c),B=S.btc.slice(-60).map(k=>k.c);if(G.length<5||B.length<5){LC('zbtc',[{d:[]}]);return}
+const f=a=>a.map((v,i)=>({x:i/(a.length-1),y:(v/a[0]-1)*100}));LC('zbtc',[{d:f(B),col:BLU},{d:f(G),col:AC,w:1.6}],{time:false,lines:[{y:0,col:'#444'}]})}
+function ses(){const e=q('zses');if(!e||typeof SS==='undefined')return;const h=uh(),n=h/24*100;
+e.innerHTML=SS.map(([nm,s,en])=>{const o=isOpen(s,en,h),sg=s<en?[[s,en]]:[[s,24],[0,en]];return `<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><span style="width:64px;color:${o?UP:'#8f8672'}">${nm}</span><div class="zg" style="flex:1">${sg.map(x=>`<i style="left:${x[0]/24*100}%;width:${(x[1]-x[0])/24*100}%;background:${o?'#0a6a3a':'#2a2a2a'}"></i>`).join('')}<b style="left:${n}%;width:2px;background:${AC};top:-2px;bottom:-2px"></b></div></div>`}).join('')+`<div class="mu" style="font-size:11px;margin-top:4px">${utc()} UTC · aktif: ${act()}</div>`}
+function rk(){const e=q('zro');if(!e)return;const v=id=>+q(id).value,b=v('zrb'),r=v('zrr'),sl=v('zrs'),p=px();if(p==null){e.innerHTML='';return}const rs=b*r/100,lot=sl>0?rs/(sl*10):0,d=sl*.1;
+e.innerHTML='<table>'+[['Risiko (USD)',fx(rs)],['Lot disarankan',lot.toFixed(2)],['Entry (live)',fx(p)],['BUY SL / TP 1:2',fx(p-d)+' / '+fx(p+2*d)],['SELL SL / TP 1:2',fx(p+d)+' / '+fx(p-2*d)]].map(x=>`<tr><td class="l">${x[0]}</td><td>${x[1]}</td></tr>`).join('')+'</table>'}
+function piv(){const e=q('zpiv'),t=S.t24;if(!e||!t)return;const H=t.h+S.off,L=t.l+S.off,C=t.c+S.off,P=(H+L+C)/3,r=H-L,p=px(),rows=[['R2',P+r],['R1',2*P-L],['Pivot',P],['S1',2*P-H],['S2',P-r]];
+e.innerHTML='<table><tr><th>Level</th><th>Harga</th><th>Jarak</th></tr>'+rows.map(x=>`<tr><td class="l">${x[0]}</td><td class="${p>=x[1]?'up':'dn'}">${fx(x[1])}</td><td class="mu">${fx(x[1]-p)}</td></tr>`).join('')+'</table>'}
+function bias(){const e=q('zbias');if(!e)return;const c=S.k.map(k=>k.c),t=S.t24;if(c.length<30||!t){e.innerHTML='<span class="mu" style="padding:6px 8px;display:block">Mengumpulkan data...</span>';return}
+const R=rsiA(c),r=R[R.length-1],n=c.length,it=[['EMA9 > EMA21 (1m)',ema(c,9)>ema(c,21)],['RSI 14 > 50',r>50],['Harga di atas open 24j',c[n-1]>t.o],['Naik dalam 15 menit',c[n-1]>c[n-16]]],sc=it.reduce((a,x)=>a+(x[1]?1:-1),0),lb=sc>=2?'Bullish':sc<=-2?'Bearish':'Netral',col=sc>=2?UP:sc<=-2?DN:AC;
+e.innerHTML=`<div style="padding:4px 8px"><b style="color:${col};font-size:16px">${lb}</b> <span class="mu">skor ${sc>0?'+':''}${sc}/4 · RSI ${fx(r,1)}</span><div class="zg" style="margin:6px 0"><i style="left:0;width:100%;background:linear-gradient(90deg,#5a1a18,#2a2a2a,#0a5a30)"></i><b style="left:${(sc+4)/8*100}%;width:3px;background:#fff;top:-2px;bottom:-2px"></b></div>${it.map(x=>`<div style="color:${x[1]?UP:DN}">${x[1]?'✔':'✖'} <span style="color:#ccc">${x[0]}</span></div>`).join('')}<div class="mu" style="font-size:11px;margin-top:4px">Indikator cepat 1m, bukan sinyal trading.</div></div>`}
+function stats(){const e=q('zst');if(!e)return;const t=S.t24||{},a=S.tps.slice(-10),tps=a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+e.innerHTML='<table>'+[['Perubahan 24j',t.pc!=null?'<span class="'+(t.pc>=0?'up':'dn')+'">'+fx(t.pc)+'%</span>':'-'],['Tertinggi 24j',t.h!=null?fx(t.h+S.off):'-'],['Terendah 24j',t.l!=null?fx(t.l+S.off):'-'],['Volume 24j (oz)',fx(t.v,0)],['Spread bid/ask',S.bid!=null?fx(S.ask-S.bid):'-'],['Trade per detik',fx(tps,1)],['Tick diterima',fx(S.n,0)],['Latensi stream',S.lag+' ms'],['Offset ke spot',S.oi?fx(S.off):'belum sinkron']].map(x=>`<tr><td class="l">${x[0]}</td><td>${x[1]}</td></tr>`).join('')+'</table>'}
+function news(){if(Date.now()-S.nl<3e5||typeof loadNews!=='function')return;S.nl=Date.now();loadNews(['fxs','inf']).then(({items})=>{const e=q('znews');if(!e)return;const G=/gold|xau|fed|dollar|usd|yield|inflat|rate|bullion|treasur/i,g=items.filter(i=>G.test(i.title));S.nw=(g.length>=4?g:items).slice(0,8);
+e.innerHTML=S.nw.map((x,i)=>`<div class="nw" data-zi="${i}"><i>${x.t&&!isNaN(x.t)?tm(x.t,0):'--:--'}</i>${esc(x.title)}</div>`).join('')||'<span class="mu" style="padding:4px 8px;display:block">Berita belum bisa dimuat.</span>'}).catch(()=>{S.nl=0})}
+function slow(){[tape,rsiP,cmp,ses,rk,piv,bias,stats,news].forEach(T);
+T(()=>{BARS('ztps',S.tps,{pos:1,dec:0,col:CY,floor:2,txt:'trade/dtk · 60 dtk terakhir'})});
+T(()=>{LC('zgsr',[{d:S.gsr,col:'#e2c275'}],{dec:2})});
+T(()=>{LC('zbas',[{d:S.basis,col:'#c792ea'}],{dec:2,lines:[{y:0,col:'#444'}]})})}
+
+/* ---------- timer 1 detik ---------- */
+function t1(){const n=Date.now();
+if(wantWS()){S.idle=0;conn();if(!S.sd&&n-S.st>15000){S.st=n;seed()}}else if(++S.idle>20&&S.ws){try{S.ws.close()}catch(e){}}
+const g=window.LIVEGOLD&&window.LIVEGOLD();
+if(g!=null&&S.paxg!=null){const tg=g-S.paxg;if(Math.abs(tg)<300){if(!S.oi){S.off=tg;S.oi=1}else S.off+=(tg-S.off)*.15;if(n-S.bl>3000){S.bl=n;S.basis.push({x:n,y:tg});if(S.basis.length>400)S.basis.shift()}}
+const a=window.LIVEAG&&window.LIVEAG();if(a&&n-S.gl>5000){S.gl=n;S.gsr.push({x:n,y:g/a});if(S.gsr.length>360)S.gsr.shift()}}
+S.tps.push(S.cnt);S.cnt=0;if(S.tps.length>60)S.tps.shift();
+if(S.btcp&&S.btc.length){const mt=Math.floor(n/6e4)*6e4,L=S.btc[S.btc.length-1];if(L.t<mt){S.btc.push({t:mt,c:S.btcp});if(S.btc.length>200)S.btc.shift()}else L.c=S.btcp}}
+
+function loop(){const n=Date.now();if(wantWS()&&q('zdx')&&q('zdx').dataset.b==='1'&&!document.hidden){if((S.dirty&&n-S.lr>100)||n-S.lr>1000){S.lr=n;S.dirty=0;fast()}if(n-S.ls>500){S.ls=n;slow()}}requestAnimationFrame(loop)}
+
+/* ---------- bangun UI ---------- */
+function build(){const e=q('zdx');if(!e||e.dataset.b==='1')return;e.dataset.b='1';
+const P=(id,t,h,go,body)=>`<section class="bp zp"><h4${go?` onclick="location.hash='${go}'"`:''}>${t}</h4>${body||`<canvas id="${id}" class="zc" style="height:${h}px"></canvas>`}</section>`;
+e.innerHTML=`<section class="bp zp"><div class="zt"><div><span style="background:var(--ac);color:#000;padding:0 4px">▮</span> <b>XAUUSD</b> <span class="mu">Curncy</span> &nbsp;<b id="zp" class="zb">-</b> <b id="zc">-</b> &nbsp;<span class="mu">Bid/Ask</span> <b id="zba">-</b> &nbsp;<span class="mu">Vol 24j</span> <b id="zv">-</b> oz</div>
+<div><span class="mu">At</span> <b id="zat">--:--:--</b> <span class="mu">WIB &nbsp;O</span> <b id="zo">-</b> <span class="mu">H</span> <b id="zh">-</b> <span class="mu">L</span> <b id="zl">-</b> <span class="mu">Val</span> <b id="zva">-</b> <span class="mu">&nbsp;Δ</span> <b id="zlag">-</b></div></div>
+<div class="zo"><span>XAUUSD Curncy</span><span>95) Compare</span><span>96) Actions</span><span>97) Edit</span><i>Intraday Price Chart</i></div>
+<div class="zr"><span>Range</span>${[['5M',300],['15M',900],['1H',3600],['4H',14400],['12H',43200]].map(r=>`<button data-zw="${r[1]}" class="${r[1]===S.win?'on':''}">${r[0]}</button>`).join('')}<span style="margin-left:8px">Tick ▾</span><span class="zs" style="margin-left:auto"><i class="zd" id="zdot"></i><span id="zsrc">menyambung...</span></span></div>
+<canvas id="zhero" class="zc" style="height:clamp(250px,46vh,440px);touch-action:pan-y"></canvas>
+<div class="mu" style="padding:2px 8px;font-size:11px">Harga = tick Binance PAXG/USDT (token emas 1:1) yang digeser ke spot XAU. Bukan feed broker, selisih beberapa dolar bisa terjadi.</div></section>
+<div class="bbg">${P('zcdl','Candle 1m XAUUSD | CHART »',170,'chart')+P('zdep','Market Depth (20 level)',170)+P('zflow','Order Flow 10 dtk',170)
++P('','Time &amp; Sales',0,'',`<div id="ztape"></div>`)+P('zrsi','RSI 14 (1m)',150)+P('ztps','Tick Velocity',150)+P('zbtc',`<span style="color:${AC}">XAU</span> vs <span style="color:${BLU}">BTC</span> % · 60 mnt | WEI »`,150,'assets')
++P('zbas','Basis Spot − PAXG (USD)',150)+P('zgsr','Rasio Emas/Perak live | INTER »',150,'inter')+P('','Quick Bias | BIAS »',0,'bias','<div id="zbias"></div>')+P('','Sesi Pasar 24j UTC | SESS »',0,'sess','<div id="zses" style="padding:4px 8px"></div>')
++P('','Risk Mini | RISK »',0,'risk','<div class="rk" style="grid-template-columns:repeat(3,1fr)"><label>Saldo $<input id="zrb" type="number" value="1000"></label><label>Risiko %<input id="zrr" type="number" value="1" step="0.1"></label><label>SL pips<input id="zrs" type="number" value="30"></label></div><div id="zro"></div>')
++P('','Pivot 24j | TOOLS »',0,'tools','<div id="zpiv"></div>')
++P('','Price Alert | ALERTS »',0,'alerts','<div class="rk" style="grid-template-columns:1fr auto"><label>Harga target<input id="zat2" type="number" step="0.01"></label><button class="s" id="zaset" style="align-self:end">Pasang</button></div><div id="zalo" class="mu" style="padding:0 8px 4px"></div>')
++P('','Statistik Live | XAU »',0,'xau','<div id="zst"></div>')+P('','Berita Cepat | NEWS »',0,'news','<div id="znews"><span class="mu" style="padding:4px 8px;display:block">Memuat...</span></div>')}</div>`;
+const hc=q('zhero');hc.addEventListener('pointermove',ev=>{const r=hc.getBoundingClientRect();S.hov={x:ev.clientX-r.left};S.dirty=1});hc.addEventListener('pointerleave',()=>{S.hov=null;S.dirty=1});
+S.al=ld('tf_zalert',null);alUI();S.dirty=1;S.ls=0;S.nl=0}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+const w=t.closest('[data-zw]');if(w){S.win=+w.dataset.zw;document.querySelectorAll('[data-zw]').forEach(b=>b.classList.toggle('on',b===w));S.dirty=1;return}
+if(t.id==='zaset'){const p=+q('zat2').value,c=px();if(!p||c==null)return toast('Isi harga target, tunggu harga live masuk');S.al={p,s:p>c?1:-1};sv('tf_zalert',S.al);alUI();return}
+const n=t.closest('[data-zi]');if(n){const x=S.nw[+n.dataset.zi],u=x&&(x.link||x.lin||x.url);if(u)window.open(u,'_blank','noopener')}});
+document.addEventListener('input',e=>{if(e.target&&/^zr[brs]$/.test(e.target.id))T(rk)});
+addEventListener('resize',()=>{S.dirty=1;S.ls=0});
+
+const oV=V.dash;V.dash=function(){return oV.apply(this,arguments).replace('<div class="bbg">','<div id="zdx"></div><div class="bbg">')};
+const oH=HOOK.dash;HOOK.dash=function(){T(build);if(!S.sd&&Date.now()-S.st>3000){S.st=Date.now();seed()}conn();return oH.apply(this,arguments)};
+setInterval(t1,1000);if(!S.loop){S.loop=1;requestAnimationFrame(loop)}
+})();
+
 sbBoot();
 </script></body></html>
