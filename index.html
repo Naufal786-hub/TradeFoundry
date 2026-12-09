@@ -814,8 +814,8 @@ const sbAuth=(p,b)=>fetch(sbC().url+'/auth/v1/'+p,{method:'POST',headers:sbH(),b
 const sbSave=j=>sv('tf_sbs',{a:j.access_token,r:j.refresh_token,e:Date.now()+j.expires_in*1000});
 let SBERR='';
 async function sbLoadMe(){SBERR='';const t=await sbTok();if(!t){me=null;SBERR='Sesi login tidak valid, coba masuk lagi.';return}try{const ur=await fetch(sbC().url+'/auth/v1/user',{headers:sbH(t)}),u=await ur.json();if(!u.id){me=null;sv('tf_sbs',null);SBERR='Sesi tidak valid: '+(u.msg||u.message||'tanpa id');return}const a=await sbq('profiles?id=eq.'+u.id+'&select=*'),p=a&&a[0];if(!p){me=null;sv('tf_sbs',null);SBERR='Login berhasil tapi profil belum ada di tabel profiles. Jalankan ulang membership-setup.sql.';return}if(/^(blo|susp|ban)/i.test(p.status||'')){me=null;sv('tf_sbs',null);SBERR='Akun disuspend. Hubungi admin.';return}me={id:p.id,name:p.name||String(u.email).split('@')[0],email:p.email||u.email,role:p.role,status:p.status,trialEnd:Date.parse(p.trial_end)||0,memberUntil:p.member_until?Date.parse(p.member_until):0}}catch(e){SBERR='Gagal membaca profil: '+String(e.message||e).slice(0,160)}}
-async function login(){if(!sbOn())return loginLocal();const m=$('#er');m.textContent='Masuk...';try{const r=await sbAuth('token?grant_type=password',{email:$('#em').value.trim(),password:$('#pw').value});if(!r.ok||!r.j.access_token)throw new Error(r.j.error_description||r.j.msg||r.j.message||'ditolak oleh server');sbSave(r.j);me=null;await sbLoadMe();if(!me){m.textContent=SBERR||'Profil tidak ditemukan.';return}location.hash='dash';go()}catch(x){m.textContent='Login gagal: '+(x.message||'cek koneksi dan coba lagi')}}
-async function reg(){if(!sbOn())return regLocal();const n=$('#nm').value.trim(),e=$('#em').value.trim().toLowerCase(),p=$('#pw').value,m=$('#er');if(!n||!e.includes('@')||p.length<6)return m.textContent='Isi nama, email valid, dan password min. 6 karakter';m.textContent='Mendaftar...';try{const r=await sbAuth('signup',{email:e,password:p,data:{name:n}});if(!r.ok)throw new Error(r.j.msg||r.j.error_description||'gagal');if(r.j.access_token){sbSave(r.j);me=null;await sbLoadMe();if(me){location.hash='dash';go();toast('Selamat datang! Trial 3 hari aktif');return}}m.textContent='Akun dibuat. Cek email untuk konfirmasi, lalu masuk.'}catch(x){m.textContent='Gagal daftar: '+(x.message||'coba lagi')}}
+async function login(){if(!sbOn())return loginLocal();const m=$('#er');m.textContent='Masuk...';try{const r=await sbAuth('token?grant_type=password',{email:$('#em').value.trim(),password:$('#pw').value});if(!r.ok||!r.j.access_token)throw new Error(r.j.error_description||r.j.msg||r.j.message||'ditolak oleh server');sbSave(r.j);me=null;await sbLoadMe();if(!me){m.textContent=SBERR||'Profil tidak ditemukan.';return}location.hash='dash';go()}catch(x){if(/not confirmed/i.test(x.message||'')){m.textContent='Email belum diverifikasi. Kode baru dikirim.';otpOpen($('#em').value.trim().toLowerCase(),1);return}m.textContent='Login gagal: '+(x.message||'cek koneksi dan coba lagi')}}
+async function reg(){if(!sbOn())return regLocal();const n=$('#nm').value.trim(),e=$('#em').value.trim().toLowerCase(),p=$('#pw').value,m=$('#er');if(!n||!e.includes('@')||p.length<6)return m.textContent='Isi nama, email valid, dan password min. 6 karakter';m.textContent='Mendaftar...';try{const r=await sbAuth('signup',{email:e,password:p,data:{name:n}});if(!r.ok)throw new Error(r.j.msg||r.j.error_description||'gagal');if(r.j.access_token){sbSave(r.j);me=null;await sbLoadMe();if(me){location.hash='dash';go();toast('Selamat datang! Trial 3 hari aktif');return}}const uu=r.j.user||r.j;if(uu&&Array.isArray(uu.identities)&&uu.identities.length===0){m.textContent='Email sudah terdaftar. Silakan masuk.';return}m.textContent='';otpOpen(e)}catch(x){m.textContent='Gagal daftar: '+(x.message||'coba lagi')}}
 async function chPw(){if(!sbOn())return chPwLocal();const o=$('#opw').value,n=$('#npw').value,pe=$('#pe');if(n.length<6)return pe.textContent='Password baru min. 6 karakter';try{const c=await sbAuth('token?grant_type=password',{email:me.email,password:o});if(!c.ok)return pe.textContent='Password lama salah';const t=await sbTok(),r=await fetch(sbC().url+'/auth/v1/user',{method:'PUT',headers:sbH(t),body:JSON.stringify({password:n})});if(!r.ok)throw 0;pe.textContent='';toast('Password diganti')}catch(e){pe.textContent='Gagal mengganti password'}}
 let ADL=0;
 async function admLoad(){if(!sbOn()||!me||me.role!=='admin')return;try{const a=await sbq('profiles?select=*&order=created_at.desc');users=a.map(p=>({id:p.id,name:p.name||'',email:p.email||'',role:p.role,status:p.status,trialEnd:Date.parse(p.trial_end)||0,memberUntil:p.member_until?Date.parse(p.member_until):0}));if(view==='admin')draw()}catch(e){toast('Gagal memuat daftar user. Pastikan SQL membership sudah dijalankan.')}}
@@ -1066,6 +1066,124 @@ catch(e){toast('Gagal upload: '+String(e.message||e).slice(0,120))}g('ffpub').di
 V.feed=()=>`<div class="ff-w"><div class="cd"><div class="ph">FEED · UPDATE DARI ADMIN</div><div style="padding:8px"><button class="cpb on" id="ffnew" style="display:none;width:100%">+ Upload Foto (Admin)</button>
 <div class="ff-comp" id="ffcomp"><input id="fffile" type="file" accept="image/*"><div id="ffpv"></div><textarea id="ffcap" placeholder="Tulis caption analisa..."></textarea><button class="cpb on" id="ffpub">Posting</button></div>
 <div id="fffeed" style="margin-top:10px"><p class="mu">Memuat feed...</p></div></div></div></div>`;
+})();
+
+/* ===== KONTEN (admin tulis judul + isi) & VERIFIKASI EMAIL OTP ===== */
+(function(){
+const q=id=>document.getElementById(id),
+esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=document.createElement('style');
+st.textContent=`.kn-f input,.kn-f textarea{width:100%;background:#0b0b0b;color:var(--tx);border:1px solid var(--bd);padding:8px;margin-bottom:8px;font:inherit}
+.kn-f textarea{min-height:180px;resize:vertical}
+.kn-it{border:1px solid var(--bd);margin-bottom:8px;background:#0b0b0b}
+.kn-it summary{cursor:pointer;padding:9px 10px;font-weight:700;color:var(--ac);list-style:none}
+.kn-it summary::-webkit-details-marker{display:none}
+.kn-it summary .mu{display:block;font-weight:400;font-size:11px;margin-top:2px}
+.kn-b{padding:4px 10px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.kn-ad{padding:0 10px 10px;display:flex;gap:6px}
+#otpov{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px}
+.otp-c{width:100%;max-width:340px;background:var(--cd);border:1px solid var(--bd);padding:18px}
+.otp-c p{color:var(--mu);margin:8px 0 12px}
+.otp-c input{width:100%;background:#0b0b0b;color:var(--tx);border:1px solid var(--bd);padding:12px;font:700 22px/1 ui-monospace,monospace;letter-spacing:.3em;text-align:center}
+.otp-c .cpb{display:block;width:100%;margin-top:8px;padding:10px}`;
+document.head.appendChild(st);
+
+/* ---------- KONTEN ---------- */
+const KK='tf_konten';let KL=[],KE=null;
+const knAdmin=()=>!!me&&me.role==='admin';
+async function knList(){
+ if(!sbOn())return ld(KK,[]);
+ const r=await sbq('contents?select=*&order=created_at.desc&limit=50');
+ return (r||[]).map(x=>({id:x.id,title:x.title,body:x.body,author:x.author_name||'Admin',t:Date.parse(x.created_at)}));
+}
+function knRender(){
+ const e=q('knlist');if(!e)return;
+ e.innerHTML=KL.map(c=>'<details class="kn-it"><summary>'+esc(c.title)+'<span class="mu">'+esc(c.author)+' · '+ago(c.t)+'</span></summary><div class="kn-b">'+esc(c.body)+'</div>'+(knAdmin()?'<div class="kn-ad"><button class="cpb" data-a="edit" data-id="'+esc(c.id)+'">Edit</button><button class="cpb" data-a="del" data-id="'+esc(c.id)+'">Hapus</button></div>':'')+'</details>').join('')||'<p class="mu">Belum ada konten.</p>';
+}
+function knReset(){
+ KE=null;const t=q('knt'),b=q('knb'),p=q('knpub'),x=q('knbatal');
+ if(t)t.value='';if(b)b.value='';if(p)p.textContent='Publish';if(x)x.style.display='none';
+}
+V.konten=()=>'<div class="cd"><div class="ph">KONTEN · TULISAN DARI ADMIN</div><div style="padding:8px"><div class="kn-f" id="knform" style="display:none"><input id="knt" maxlength="150" placeholder="Judul konten"><textarea id="knb" placeholder="Tulis isi konten di sini..."></textarea><button class="cpb on" id="knpub">Publish</button> <button class="cpb" id="knbatal" style="display:none">Batal edit</button></div><div id="knlist" style="margin-top:10px"><p class="mu">Memuat konten...</p></div></div></div>';
+HOOK.konten=async()=>{
+ const f=q('knform');if(f)f.style.display=knAdmin()?'block':'none';
+ try{KL=await knList();knRender()}
+ catch(e){const l=q('knlist');if(l)l.innerHTML='<p class="mu">Konten belum bisa dimuat. Jalankan SQL konten di Supabase dulu.</p>';return}
+ q('knlist').onclick=async ev=>{
+  const b=ev.target.closest('[data-a]');if(!b||!knAdmin())return;
+  const c=KL.find(x=>String(x.id)===b.dataset.id);if(!c)return;
+  if(b.dataset.a==='edit'){
+   KE=c.id;q('knt').value=c.title;q('knb').value=c.body;q('knpub').textContent='Simpan Perubahan';q('knbatal').style.display='inline-block';q('knt').scrollIntoView({behavior:'smooth',block:'center'});
+  }else if(b.dataset.a==='del'){
+   if(!confirm('Hapus konten ini?'))return;
+   try{
+    if(sbOn())await sbq('contents?id=eq.'+encodeURIComponent(c.id),{method:'DELETE'});
+    KL=KL.filter(x=>x!==c);if(!sbOn())sv(KK,KL);
+    if(KE===c.id)knReset();
+    knRender();toast('Konten dihapus');
+   }catch(e){toast('Gagal menghapus')}
+  }
+ };
+ q('knbatal').onclick=knReset;
+ q('knpub').onclick=async()=>{
+  if(!knAdmin())return toast('Hanya admin yang bisa upload');
+  const t=q('knt').value.trim(),b=q('knb').value.trim(),was=KE,btn=q('knpub');
+  if(!t||!b)return toast('Isi judul dan konten dulu');
+  btn.disabled=true;
+  try{
+   if(sbOn()){
+    if(was)await sbq('contents?id=eq.'+encodeURIComponent(was),{method:'PATCH',body:JSON.stringify({title:t,body:b})});
+    else await sbq('contents',{method:'POST',body:JSON.stringify({author_id:me.id,author_name:me.name,title:t,body:b})});
+    KL=await knList();
+   }else{
+    if(was){const c=KL.find(x=>x.id===was);if(c){c.title=t;c.body=b}}
+    else KL.unshift({id:'k'+Date.now(),title:t,body:b,author:me.name,t:Date.now()});
+    sv(KK,KL);
+   }
+   knReset();knRender();toast(was?'Perubahan tersimpan':'Konten terbit');
+  }catch(e){toast('Gagal: '+String(e.message||e).slice(0,120))}
+  btn.disabled=false;
+ };
+};
+if(!NAV.some(n=>n[0]==='konten')){const i=NAV.findIndex(n=>n[0]==='feed');NAV.splice(i<0?NAV.length:i+1,0,['konten','Konten'])}
+
+/* ---------- OTP EMAIL ---------- */
+let OT=null;
+function otpOpen(email,auto){
+ const old=q('otpov');if(old)old.remove();clearInterval(OT);
+ const o=document.createElement('div');o.id='otpov';
+ o.innerHTML='<div class="otp-c"><div class="ph" style="margin:-18px -18px 14px">VERIFIKASI EMAIL</div><b>Masukkan kode OTP</b><p>Kode dikirim ke <b style="color:var(--tx)">'+esc(email)+'</b>. Cek juga folder Spam.</p><input id="otpin" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••"><div class="err" id="otper" style="margin-top:8px"></div><button class="cpb on" id="otpgo">Verifikasi</button><button class="cpb" id="otpre">Kirim ulang kode</button><button class="cpb" id="otpx" style="border-color:transparent;color:var(--mu)">Tutup</button></div>';
+ document.body.appendChild(o);
+ const re=q('otpre'),er=q('otper'),inp=q('otpin');
+ const cool=()=>{let n=60;re.disabled=true;re.textContent='Kirim ulang ('+n+'d)';clearInterval(OT);OT=setInterval(()=>{n--;if(!q('otpre')){clearInterval(OT);return}if(n<=0){clearInterval(OT);re.disabled=false;re.textContent='Kirim ulang kode'}else re.textContent='Kirim ulang ('+n+'d)'},1000)};
+ const send=async()=>{
+  er.style.color='var(--mu)';er.textContent='Mengirim kode...';
+  try{
+   const r=await fetch(sbC().url+'/auth/v1/resend',{method:'POST',headers:sbH(),body:JSON.stringify({type:'signup',email})});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'gagal');
+   er.textContent='Kode baru terkirim.';cool();
+  }catch(x){er.style.color='';er.textContent='Gagal kirim: '+(x.message||'coba lagi nanti')}
+ };
+ const verify=async()=>{
+  const code=inp.value.replace(/\s/g,'');
+  if(code.length<6){er.style.color='';er.textContent='Masukkan kode dari email (6 digit).';return}
+  er.style.color='var(--mu)';er.textContent='Memeriksa...';
+  try{
+   const r=await sbAuth('verify',{type:'signup',email,token:code});
+   if(!r.ok||!r.j.access_token)throw new Error(r.j.msg||r.j.error_description||r.j.message||'Kode salah atau sudah kedaluwarsa');
+   sbSave(r.j);me=null;await sbLoadMe();
+   if(!me){er.style.color='';er.textContent=SBERR||'Profil tidak ditemukan.';return}
+   clearInterval(OT);o.remove();location.hash='dash';go();toast('Email terverifikasi. Trial 3 hari aktif');
+  }catch(x){er.style.color='';er.textContent='Gagal: '+(x.message||'coba lagi')}
+ };
+ q('otpgo').onclick=verify;re.onclick=send;
+ q('otpx').onclick=()=>{clearInterval(OT);o.remove()};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')verify()});
+ if(auto)send();else cool();
+ setTimeout(()=>inp.focus(),150);
+}
+window.otpOpen=otpOpen;
 })();
 
 sbBoot();
