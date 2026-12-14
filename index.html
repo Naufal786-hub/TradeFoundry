@@ -1403,7 +1403,7 @@ function newsPop(n){if(!n)return;tfPop(n.title,[['Sumber',n.s||'-'],['Waktu',n.t
 window.tfPop=window.tfPop||function(){};
 /* --- menu fungsi (Related Functions Menu) --- */
 function bbMenu(){let o=q('bbmenu');if(o){o.remove();return}
- const G=[['Analisa XAUUSD',['dash','xau','az','bias','chart','sig']],['Pasar & Makro',['market','assets','glco','inter','cot','heat','flow','gmap','cal','news']],['Tools & Alert',['tools','risk','sess','alerts','ai']],['Komunitas & Akun',['feed','konten','about','member','admin']]];
+ const G=[['Analisa XAUUSD',['dash','xau','az','bias','chart','sig']],['Pasar & Makro',['market','assets','glco','inter','cot','heat','flow','gmap','cal','econ','news']],['Tools & Alert',['tools','risk','sess','alerts','ai']],['Komunitas & Akun',['feed','konten','about','member','admin']]];
  let n=0;const cell=k=>{const a=NAV.find(x=>x[0]===k);if(!a||(k==='admin'&&me.role!=='admin'))return'';n++;return'<div class="mi'+(view===k?' on':'')+'" data-k="'+k+'"><i>'+n+')</i><b>'+k.toUpperCase()+'</b><span>'+esc(a[1])+'</span></div>'};
  const col=gs=>'<div>'+gs.map(g=>'<div class="mg">'+g[0]+' ›</div>'+g[1].map(cell).join('')).join('')+'</div>';
  const c1=col([G[0],G[2]]),c2=col([G[1],G[3]]);
@@ -2383,6 +2383,61 @@ V.term=()=>'<div id="tfT"></div>';
 HOOK.term=()=>{closeWS();const r=R('tfT');if(!r)return;bind(r);if(T.sel){const i=T.sel;open(i)}else home()};
 })();
 
+/* ===== ECON: TF Economic Nowcast (US CPI). Membaca cpi_nowcast.json dari tradefoundry-economic (python -m tfecon publish) ===== */
+(function(){
+const q=id=>document.getElementById(id);
+const KEY='tf_econ_url',DEF='cpi_nowcast.json';
+const getU=()=>{try{return localStorage.getItem(KEY)||DEF}catch(e){return DEF}};
+const setU=v=>{try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+const NM={CPI_MOM:'CPI MoM',CPI_YOY:'CPI YoY',CORE_CPI_MOM:'Core CPI MoM',CORE_CPI_YOY:'Core CPI YoY'};
+const ff=(v,d=2,s='%')=>v==null||isNaN(v)?'-':Number(v).toFixed(d)+s;
+const E={d:null,err:null,loading:false};
+async function load(){
+  E.loading=true;
+  try{
+    const r=await fetch(getU(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!j||!Array.isArray(j.indicators))throw new Error('format JSON tidak dikenali');
+    E.d=j;E.err=null;
+  }catch(e){E.d=null;E.err=String(e.message||e)}
+  E.loading=false;
+}
+function stTag(s){
+  const c={ESTIMATED:'var(--ac)',RELEASED:'var(--up)',VERIFIED:'var(--up)',REVISED:'var(--up)'}[s]||'var(--mu)';
+  return '<span class="tag" style="color:'+c+';border-color:'+c+'">'+esc(s||'PRE_RELEASE')+'</span>';
+}
+function render(){
+  const r=q('econ');if(!r||view!=='econ')return;
+  let h='<h2>TF Economic Nowcast · US CPI</h2>';
+  if(E.loading&&!E.d)h+='<div class="cd mu">Memuat data nowcast…</div>';
+  if(E.err){
+    h+='<div class="cd"><b class="dn">Data nowcast belum bisa dimuat.</b><p class="mu" style="margin:6px 0 0">'+esc(E.err)+'. Sumber: <code>'+esc(getU())+
+      '</code>. Terminal tidak menampilkan angka karangan. Jalankan <code>python -m tfecon publish --out cpi_nowcast.json</code> lalu taruh file itu di folder yang sama dengan terminal, atau isi URL sumber di bawah.</p></div>';
+  }
+  const d=E.d;
+  if(d){
+    if(d.demo)h+='<div class="cd" style="border:1px solid var(--dn)"><b class="dn">DEMO · DATA SINTETIS.</b> <span class="mu">Angka di halaman ini bukan data ekonomi nyata.</span></div>';
+    h+='<div class="cd"><h3>TF Economic Consensus</h3><table><tr><th>Indikator</th><th>Periode</th><th>Status</th><th>TF Nowcast</th><th>CI 80%</th><th>CI 95%</th><th>Market Forecast</th><th>Official Actual</th></tr>'+
+      d.indicators.map(i=>{const n=i.nowcast;return '<tr><td><b>'+esc(NM[i.indicator]||i.indicator)+'</b></td><td>'+(n?esc(n.target_period):'-')+'</td><td>'+stTag(i.status)+'</td><td><b>'+(n?ff(n.point):'-')+'</b></td><td>'+(n?ff(n.lo80)+' … '+ff(n.hi80):'-')+'</td><td>'+(n?ff(n.lo95)+' … '+ff(n.hi95):'-')+'</td><td class="mu">belum diisi</td><td class="mu">belum rilis</td></tr>'}).join('')+
+      '</table><small class="mu">TF Nowcast adalah estimasi internal model, bukan Official Actual. Official Actual hanya terisi setelah BLS merilis.</small></div>';
+    h+='<div class="cd"><h3>Akurasi historis model (backtest data vintage)</h3><table><tr><th>Indikator</th><th>N</th><th>MAE</th><th>RMSE</th><th>Bias</th><th>Arah</th><th>Cov 80%</th><th>Cov 95%</th><th>Skill vs RW</th></tr>'+
+      d.indicators.map(i=>{const a=i.backtest_accuracy||{};const p=v=>v==null?'-':ff(v*100,0);return '<tr><td>'+esc(NM[i.indicator]||i.indicator)+'</td><td>'+(a.n||0)+'</td><td>'+ff(a.mae,3,'')+'</td><td>'+ff(a.rmse,3,'')+'</td><td>'+ff(a.bias,3,'')+'</td><td>'+p(a.directional_accuracy)+'</td><td>'+p(a.coverage_80)+'</td><td>'+p(a.coverage_95)+'</td><td>'+p(a.skill_vs_random_walk)+'</td></tr>'}).join('')+
+      '</table><small class="mu">Skill vs RW = seberapa lebih kecil error model dibanding tebakan "sama dengan bulan lalu". Nilai ≤ 0 berarti model belum layak dipakai.</small></div>';
+    h+='<div class="cd"><small class="mu">Diperbarui: '+esc(d.generated_at||'-')+' · '+esc(d.disclaimer||'Estimasi model; bukan saran finansial.')+'</small></div>';
+  }
+  h+='<div class="cd"><h3>Sumber data</h3><input id="econu" placeholder="cpi_nowcast.json atau https://…/cpi_nowcast.json" value="'+esc(getU()==DEF?'':getU())+'"><button id="econs">Simpan &amp; muat ulang</button> <button class="s" id="econr">Muat ulang</button></div>';
+  r.innerHTML=h;
+  const s=q('econs'),rr=q('econr');
+  if(s)s.onclick=()=>{setU((q('econu').value||'').trim());E.d=null;E.err=null;load().then(render);render()};
+  if(rr)rr.onclick=()=>{load().then(render);render()};
+}
+if(!NAV.some(n=>n[0]==='econ')){const i=NAV.findIndex(n=>n[0]==='cal');NAV.splice(i<0?NAV.length:i+1,0,['econ','CPI'])}
+V.econ=()=>'<div id="econ"></div>';
+HOOK.econ=()=>{render();load().then(render)};
+setInterval(()=>{if(typeof me!=='undefined'&&me&&view==='econ'&&!document.hidden)load().then(render)},300000);
+})();
+
 /* ===== LIVE: kartu harga dan chart emas bergerak tiap 2 detik ===== */
 (function(){
  const hov=e=>{try{return !!(e&&e.matches(':hover'))}catch(x){return false}};
@@ -2421,4 +2476,96 @@ sbBoot();
  try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
  sched();
 })();
-</script></body></html>
+</script><!-- FOUNDRY AI -->
+<style>
+#fd{--a:var(--ac,#ff9f1a);display:none;font-family:inherit}
+#fd.on{display:block}
+#fd button{font:inherit;cursor:pointer;margin:0;border-radius:0}
+#fdDock{position:fixed;left:0;right:0;bottom:var(--fdb,0px);z-index:30;padding:6px 8px;background:#000;border-top:1px solid var(--a)}
+.fdRow{display:flex;max-width:760px;margin:0 auto;border:1px solid #3a2a10;background:#0b0906}
+.fdRow:focus-within{border-color:var(--a);box-shadow:0 0 0 2px #ff9f1a33}
+#fd .fdMark{display:flex;align-items:center;gap:6px;background:var(--a);color:#000;border:0;padding:0 11px;font-weight:800;font-size:12px}
+.fdMark svg{width:14px;height:14px;fill:#000}
+#fd input{flex:1;min-width:0;margin:0;border:0;outline:0;background:transparent;color:#fff;padding:11px 10px;font-size:16px}
+#fd .fdSend{background:transparent;color:var(--a);border:0;border-left:1px solid #3a2a10;padding:0 14px;font-weight:800;font-size:12px}
+#fd .fdSend:disabled{opacity:.35}
+#fdPanel{position:fixed;inset:auto 0 0 0;height:88%;z-index:55;display:none;flex-direction:column;background:#000;border-top:2px solid var(--a);color:#f0f0f0;padding-bottom:env(safe-area-inset-bottom,0px)}
+#fd.open #fdPanel{display:flex}#fd.open #fdDock{display:none}
+@media(min-width:900px){#fdPanel{left:auto;top:0;height:auto;width:460px;border-top:0;border-left:2px solid var(--a);box-shadow:-20px 0 50px #000c}}
+.fdHead{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #2b2b2b;background:linear-gradient(90deg,#1c1204,#000)}
+.fdHead b{display:block;color:var(--a);font-size:16px}.fdHead small{display:block;color:#8f8672;font-size:11px}
+.fdDot{width:8px;height:8px;background:#00d26a;border-radius:50%;box-shadow:0 0 8px #00d26a}
+#fd #fdX{margin-left:auto;background:none;border:1px solid #2b2b2b;color:#f0f0f0;padding:4px 10px;font-size:12px}
+#fdLog{flex:1;overflow-y:auto;padding:12px;overscroll-behavior:contain}
+.fdMsg{margin:0 0 14px;line-height:1.55;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid var(--a);padding-left:10px}
+.fdMsg.me{border:1px solid #1d3a63;background:#0a1a30;margin-left:48px;padding:8px 10px}
+.fdMsg b{color:#ffd9a0}
+.fdMsg.wait{color:#8f8672;animation:fdP 1s infinite alternate}
+@keyframes fdP{to{opacity:.35}}
+#fd .fdCopy{display:block;margin-top:6px;background:none;border:0;color:#8f8672;font-size:11px;padding:0}
+#fdChips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}
+#fd #fdChips button{white-space:nowrap;background:#0b0906;color:var(--a);border:1px solid #3a2a10;padding:6px 10px;font-size:12px}
+#fdPanel .fdRow{margin:0 8px 4px;max-width:none}
+.fdNote{color:#6f6858;font-size:10px;text-align:center;padding:2px 8px 6px}
+@media(prefers-reduced-motion:reduce){.fdMsg.wait{animation:none}}
+</style>
+<div id="fd">
+ <div id="fdDock"><form class="fdRow" id="fdF1">
+  <button type="button" class="fdMark" id="fdOpen"><svg viewBox="0 0 16 16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Foundry</button>
+  <input id="fdIn1" placeholder="Tanya soal pasar, data, atau Terminal" maxlength="2000" autocomplete="off">
+  <button class="fdSend">Kirim</button></form></div>
+ <section id="fdPanel" role="dialog" aria-label="Foundry AI">
+  <div class="fdHead"><span class="fdDot"></span><div><b>Foundry</b><small>Asisten AI TradeFoundry</small></div><button id="fdX">Tutup</button></div>
+  <div id="fdLog" aria-live="polite"></div>
+  <div id="fdChips"></div>
+  <form class="fdRow" id="fdF2"><input id="fdIn2" placeholder="Tulis pertanyaan" maxlength="2000" autocomplete="off"><button class="fdSend">Kirim</button></form>
+  <div class="fdNote">Untuk edukasi, bukan saran atau sinyal pasti.</div>
+ </section>
+</div>
+<script>
+(()=>{
+const q=id=>document.getElementById(id),root=q('fd'),log=q('fdLog');
+let busy=false,uid=null;
+const rich=(el,t)=>{el.textContent='';t.replace(/^#+ /gm,'').replace(/^\s*\* /gm,'• ').split('**').forEach((s,i)=>{const n=document.createElement(i%2?'b':'span');n.textContent=s;el.appendChild(n)})};
+const add=(t,mine,copy)=>{const d=document.createElement('div');d.className='fdMsg'+(mine?' me':'');rich(d,t);
+ if(copy){const c=document.createElement('button');c.className='fdCopy';c.textContent='Salin jawaban';c.onclick=()=>navigator.clipboard?.writeText(t).then(()=>c.textContent='Tersalin');d.appendChild(c)}
+ log.appendChild(d);log.scrollTop=log.scrollHeight;return d};
+const hello=()=>add('Halo, gw Foundry. Tanya soal pasar, data ekonomi, atau cara pakai Terminal.');
+const chips=['Jelaskan data di layar ini','Kondisi XAUUSD sekarang?','Apa dampak CPI ke emas?','Cara pakai Terminal ini'];
+chips.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>send(t);q('fdChips').appendChild(b)});
+async function history(){
+ log.textContent='';hello();
+ try{const t=await sbTok();if(!t)return;const r=await fetch(sbC().url+'/rest/v1/foundry_chats?select=role,content&order=id.desc&limit=20',{headers:sbH(t)});
+ if(r.ok)(await r.json()).reverse().forEach(m=>add(m.content,m.role==='user',m.role==='model'))}catch{}
+}
+const open=()=>{root.classList.add('open');log.scrollTop=log.scrollHeight};
+const screenText=()=>{if(typeof view!=='undefined'&&view==='admin')return'';const m=document.querySelector('main');return((m||{}).innerText||'').replace(/\S+@\S+/g,'').slice(0,4000)};
+async function send(text){
+ text=text.trim();if(!text||busy)return false;
+ open();busy=true;root.querySelectorAll('.fdSend').forEach(b=>b.disabled=true);
+ add(text,true);const w=add('Foundry lagi menganalisis…');w.classList.add('wait');
+ let out,ok=false;
+ try{const t=await sbTok();
+  if(!t)out='Sesi login habis. Masuk ulang dulu ya.';
+  else{const r=await fetch(sbC().url+'/functions/v1/foundry',{method:'POST',headers:sbH(t),body:JSON.stringify({message:text,screen:screenText()})});
+   const j=await r.json();ok=!!j.reply;out=j.reply||j.error||'Foundry belum aktif di server.'}
+ }catch{out='Koneksi ke Foundry gagal. Coba lagi.'}
+ w.remove();add(out,false,ok);busy=false;root.querySelectorAll('.fdSend').forEach(b=>b.disabled=false);return true;
+}
+[1,2].forEach(n=>{const i=q('fdIn'+n);i.addEventListener('keydown',e=>e.stopPropagation());
+ q('fdF'+n).onsubmit=e=>{e.preventDefault();const v=i.value;if(!v.trim()){open();return}if(!busy){i.value='';send(v)}}});
+q('fdOpen').onclick=open;
+q('fdX').onclick=()=>root.classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')root.classList.remove('open')});
+setInterval(()=>{
+ const logged=typeof me!=='undefined'&&!!me&&!!document.querySelector('header');
+ root.classList.toggle('on',logged);
+ if(!logged){root.classList.remove('open');uid=null;document.body.style.paddingBottom='';return}
+ const who=me.email||me.id;if(who!==uid){uid=who;history()}
+ let h=0;['bbf','tfsug'].forEach(id=>{const e=q(id);if(e&&e.offsetHeight)h=Math.max(h,e.offsetHeight)});
+ root.style.setProperty('--fdb',h+'px');
+ document.body.style.paddingBottom=(h+q('fdDock').offsetHeight+8)+'px';
+},800);
+})();
+</script>
+</body></html>
